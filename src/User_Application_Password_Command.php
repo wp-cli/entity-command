@@ -353,7 +353,7 @@ final class User_Application_Password_Command {
 			'app_id' => $app_id,
 		];
 
-		$result = WP_Application_Passwords::create_new_application_password( (int) $user_id, $arguments );
+		$result = WP_Application_Passwords::create_new_application_password( (int) $user_id, wp_slash( $arguments ) );
 
 		if ( $result instanceof WP_Error ) {
 			WP_CLI::error( $result );
@@ -397,7 +397,7 @@ final class User_Application_Password_Command {
 
 		list( $user_id, $uuid ) = $args;
 
-		$result = WP_Application_Passwords::update_application_password( $user_id, $uuid, $assoc_args );
+		$result = WP_Application_Passwords::update_application_password( $user_id, $uuid, wp_slash( $assoc_args ) );
 
 		if ( $result instanceof WP_Error ) {
 			WP_CLI::error( $result );
