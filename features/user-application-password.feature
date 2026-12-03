@@ -410,3 +410,30 @@ Feature: Manage user custom fields
       """
       myapp
       """
+
+  @require-wp-5.6
+  Scenario: Backslashes in application password names are preserved
+    Given a WP install
+
+    When I run `wp user application-password create 1 'My\App\Test' --porcelain`
+    Then STDOUT should not be empty
+
+    When I run `wp user application-password list 1 --field=name`
+    Then STDOUT should be:
+      """
+      My\App\Test
+      """
+
+    When I run `wp user application-password list 1 --field=uuid`
+    And save STDOUT as {UUID}
+    And I run `wp user application-password update 1 {UUID} --name='New\App'`
+    Then STDOUT should contain:
+      """
+      Success: Updated application password.
+      """
+
+    When I run `wp user application-password get 1 {UUID} --field=name`
+    Then STDOUT should be:
+      """
+      New\App
+      """
