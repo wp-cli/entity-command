@@ -7,7 +7,7 @@
 
 namespace WP_CLI\Entity\Tests\Compat;
 
-use PHPUnit\Framework\TestCase;
+use WP_CLI\Tests\TestCase;
 use WP_Block_Processor;
 use WP_HTML_Span;
 
