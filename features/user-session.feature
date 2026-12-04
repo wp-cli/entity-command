@@ -40,3 +40,13 @@ Feature: Manage user session
       """
       0
       """
+
+  @require-wp-4.0
+  Scenario: Destroy a user session when there are no sessions
+    When I run `wp user session destroy admin`
+    Then STDOUT should be:
+      """
+      Success: No sessions to destroy.
+      """
+    And STDERR should be empty
+    And the return code should be 0

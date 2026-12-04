@@ -90,6 +90,7 @@ class User_Session_Command extends WP_CLI_Command {
 		if ( ! $token ) {
 			if ( empty( $sessions ) ) {
 				WP_CLI::success( 'No sessions to destroy.' );
+				return;
 			}
 			$last  = end( $sessions );
 			$token = $last['token'];
