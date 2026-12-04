@@ -638,7 +638,7 @@ class Menu_Item_Command extends WP_CLI_Command {
 
 		// Reorder other menu items when the position changes on update.
 		if ( 'update' === $method ) {
-			$new_position = (int) $menu_item_args['menu-item-position'];
+			$new_position = (int) ( $menu_item_args['menu-item-position'] ?? 0 );
 			if ( $new_position > 0 ) {
 				// Fetch all menu items sorted by their raw menu_order to determine
 				// normalized (1-indexed) ranks, since wp_get_nav_menu_items(ARRAY_A)
