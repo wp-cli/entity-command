@@ -1544,7 +1544,14 @@ class Post_Block_Command extends WP_CLI_Command {
 		$removed_count = 0;
 
 		if ( null !== $indices ) {
-			$index_array = array_map( 'intval', explode( ',', $indices ) );
+			$index_array = [];
+			foreach ( explode( ',', (string) $indices ) as $raw_idx ) {
+				$raw_idx = trim( $raw_idx );
+				if ( 1 !== preg_match( '/^-?\d+$/', $raw_idx ) ) {
+					WP_CLI::error( "Invalid index: {$raw_idx}. Indices must be whole numbers, separated by commas." );
+				}
+				$index_array[] = (int) $raw_idx;
+			}
 
 			// Validate all indices first.
 			foreach ( $index_array as $idx ) {
