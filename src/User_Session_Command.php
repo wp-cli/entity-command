@@ -87,7 +87,7 @@ class User_Session_Command extends WP_CLI_Command {
 
 		$sessions = $this->get_all_sessions( $manager );
 
-		if ( ! $token ) {
+		if ( null === $token ) {
 			if ( empty( $sessions ) ) {
 				WP_CLI::success( 'No sessions to destroy.' );
 				return;
