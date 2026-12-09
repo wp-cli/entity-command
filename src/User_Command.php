@@ -208,6 +208,7 @@ class User_Command extends CommandWithDBObject {
 		 */
 		$user_ids = get_users( array_merge( $query_args, [ 'fields' => 'ids' ] ) );
 		$ids      = array_values( array_unique( array_map( 'intval', $user_ids ) ) );
+		unset( $user_ids );
 
 		$chunk_args = $query_args;
 		unset( $chunk_args['number'], $chunk_args['offset'], $chunk_args['paged'] );
