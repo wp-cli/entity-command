@@ -99,7 +99,7 @@ class Site_Meta_Command extends CommandWithMeta {
 	/**
 	 * Wrapper method for delete_metadata that can be overridden in sub classes.
 	 *
-	 * @param positive-int $object_id  ID of the object metadata is for
+	 * @param int    $object_id  ID of the object metadata is for
 	 * @param string $meta_key   Metadata key
 	 * @param mixed $meta_value  Optional. Metadata value. Must be serializable
 	 *                           if non-scalar. If specified, only delete
@@ -113,6 +113,11 @@ class Site_Meta_Command extends CommandWithMeta {
 	 * @return bool True on successful delete, false on failure.
 	 */
 	protected function delete_metadata( $object_id, $meta_key, $meta_value = '' ) {
+		/**
+		 * Object IDs are validated by check_object_id().
+		 *
+		 * @var positive-int $object_id
+		 */
 		return delete_site_meta( $object_id, $meta_key, $meta_value );
 	}
 }

@@ -208,10 +208,6 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 
 		$object_id = $this->check_object_id( $object_id );
 
-		if ( $object_id < 1 ) {
-			WP_CLI::error( 'Invalid object ID.' );
-		}
-
 		if ( Utils\get_flag_value( $assoc_args, 'all' ) ) {
 			$errors = false;
 			foreach ( $this->get_metadata( $object_id ) as $meta_key => $values ) {
@@ -541,7 +537,7 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 	/**
 	 * Wrapper method for delete_metadata that can be overridden in sub classes.
 	 *
-	 * @param positive-int $object_id  ID of the object metadata is for
+	 * @param int    $object_id  ID of the object metadata is for
 	 * @param string $meta_key   Metadata key
 	 * @param mixed $meta_value  Optional. Metadata value. Must be serializable
 	 *                           if non-scalar. If specified, only delete
@@ -555,6 +551,11 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 	 * @return bool True on successful delete, false on failure.
 	 */
 	protected function delete_metadata( $object_id, $meta_key, $meta_value = '' ) {
+		/**
+		 * Object IDs are validated by check_object_id().
+		 *
+		 * @var non-negative-int $object_id
+		 */
 		return delete_metadata( $this->meta_type, $object_id, $meta_key, $meta_value, false );
 	}
 
