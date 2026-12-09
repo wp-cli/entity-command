@@ -551,6 +551,11 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 	 * @return bool True on successful delete, false on failure.
 	 */
 	protected function delete_metadata( $object_id, $meta_key, $meta_value = '' ) {
+		/**
+		 * Object IDs are validated by check_object_id().
+		 *
+		 * @var non-negative-int $object_id
+		 */
 		return delete_metadata( $this->meta_type, $object_id, $meta_key, $meta_value, false );
 	}
 

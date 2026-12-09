@@ -1438,7 +1438,7 @@ class Post_Command extends CommandWithDBObject {
 	 */
 	private function get_metadata( $post_id ) {
 		/**
-		 * @var array<string, array<string>> $metadata
+		 * @var array<string, list<string>> $metadata
 		 */
 		$metadata = get_metadata( 'post', $post_id );
 		$items    = [];

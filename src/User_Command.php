@@ -173,7 +173,11 @@ class User_Command extends CommandWithDBObject {
 		}
 
 		if ( 'ids' === $formatter->format ) {
-			echo implode( ' ', get_users( $assoc_args ) );
+			/**
+			 * @var list<string> $user_ids
+			 */
+			$user_ids = get_users( $assoc_args );
+			echo implode( ' ', $user_ids );
 		} elseif ( 'count' === $formatter->format ) {
 			$formatter->display_items( get_users( $assoc_args ) );
 		} else {
@@ -199,7 +203,13 @@ class User_Command extends CommandWithDBObject {
 	 */
 	private function query_users_in_chunks( $query_args, $need_url ) {
 		// A user can match more than once, e.g. when ordering by a meta key it has several values for.
-		$ids = array_values( array_unique( array_map( 'intval', (array) get_users( array_merge( $query_args, [ 'fields' => 'ids' ] ) ) ) ) );
+		/**
+		 * @var list<string> $user_ids
+		 */
+		$user_ids = get_users( array_merge( $query_args, [ 'fields' => 'ids' ] ) );
+		$ids      = array_map( 'intval', $user_ids );
+		unset( $user_ids );
+		$ids = array_values( array_unique( $ids ) );
 
 		$chunk_args = $query_args;
 		unset( $chunk_args['number'], $chunk_args['offset'], $chunk_args['paged'] );
