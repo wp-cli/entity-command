@@ -77,7 +77,7 @@ class Network_Meta_Command extends CommandWithMeta {
 	/**
 	 * Override delete_metadata() to use delete_network_option().
 	 *
-	 * @param int    $object_id  ID of the object metadata is for
+	 * @param positive-int $object_id  ID of the object metadata is for
 	 * @param string $meta_key   Metadata key
 	 * @param mixed $meta_value  Optional. Metadata value. Must be serializable
 	 *                           if non-scalar. If specified, only delete

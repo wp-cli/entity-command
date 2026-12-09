@@ -233,6 +233,7 @@ class Term_Command extends WP_CLI_Command {
 
 		/**
 		 * @var string $term
+		 * @var array{description?: string, parent?: int<0, max>, slug?: string} $assoc_args
 		 */
 		$result = wp_insert_term( $term, $taxonomy, $assoc_args );
 
@@ -399,6 +400,9 @@ class Term_Command extends WP_CLI_Command {
 		}
 
 		// Update term.
+		/**
+		 * @var array{name?: string, description?: string, parent?: int<0, max>, slug?: string} $assoc_args
+		 */
 		$result = wp_update_term( $term->term_id, $taxonomy, $assoc_args );
 
 		if ( is_wp_error( $result ) ) {
