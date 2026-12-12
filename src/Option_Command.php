@@ -583,10 +583,15 @@ class Option_Command extends WP_CLI_Command {
 		}
 
 		if ( ! defined( 'WP_INSTALLING' ) ) {
+			// Force a fresh read so $alloptions reflects the new autoload
+			// value, and always write it back to the cache. Previously the
+			// cache was only updated when the option was still autoloaded,
+			// so switching autoload off left the option in a persistent
+			// object cache's stale 'alloptions' entry indefinitely.
 			$alloptions = wp_load_alloptions( true );
+			wp_cache_set( 'alloptions', $alloptions, 'options' );
 			if ( isset( $alloptions[ $option ] ) ) {
-				$alloptions[ $option ] = $previous->option_value;
-				wp_cache_set( 'alloptions', $alloptions, 'options' );
+				wp_cache_delete( $option, 'options' );
 			} else {
 				wp_cache_set( $option, $previous->option_value, 'options' );
 			}

@@ -91,3 +91,27 @@ Feature: Set 'autoload' value for an option
       """
       off
       """
+
+  Scenario: Switching autoload off removes the option from the cached alloptions
+    Given a WP install
+
+    When I run `wp option add autoload_cache_test foo --autoload=yes`
+    Then STDOUT should contain:
+      """
+      Success:
+      """
+
+    # Prime the alloptions cache and run set-autoload in the same process,
+    # simulating a persistent object cache where the stale entry would
+    # otherwise survive across requests.
+    When I run `wp eval 'wp_load_alloptions(); WP_CLI::runcommand( "option set-autoload autoload_cache_test no" ); $alloptions = wp_cache_get( "alloptions", "options" ); echo array_key_exists( "autoload_cache_test", $alloptions ) ? "still-cached" : "removed-from-cache";'`
+    Then STDOUT should contain:
+      """
+      removed-from-cache
+      """
+
+    When I run `wp option get autoload_cache_test`
+    Then STDOUT should be:
+      """
+      foo
+      """
