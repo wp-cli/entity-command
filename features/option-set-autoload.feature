@@ -116,3 +116,11 @@ Feature: Set 'autoload' value for an option
       """
       foo
       """
+
+    # Switching autoload back on must add the option to the cached
+    # alloptions again in the same process.
+    When I run `wp eval 'wp_load_alloptions(); WP_CLI::runcommand( "option set-autoload autoload_cache_test yes", array( "launch" => false ) ); $alloptions = wp_cache_get( "alloptions", "options" ); echo array_key_exists( "autoload_cache_test", $alloptions ) ? "back-in-cache" : "not-cached";'`
+    Then STDOUT should contain:
+      """
+      back-in-cache
+      """

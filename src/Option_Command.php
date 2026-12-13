@@ -583,16 +583,23 @@ class Option_Command extends WP_CLI_Command {
 		}
 
 		if ( ! defined( 'WP_INSTALLING' ) ) {
-			// Force a fresh read so $alloptions reflects the new autoload
-			// value, and always write it back to the cache. Previously the
-			// cache was only updated when the option was still autoloaded,
-			// so switching autoload off left the option in a persistent
-			// object cache's stale 'alloptions' entry indefinitely.
+			// Update the cached 'alloptions' entry to reflect the new
+			// autoload value. Previously the entry was only written back
+			// when the option was already in it, so switching autoload
+			// off left the option in a persistent object cache's stale
+			// 'alloptions' entry indefinitely (and switching it on never
+			// added it). Note wp_load_alloptions( true ) does not reload
+			// from the database: the force flag only refreshes the local
+			// cache from the persistent cache, so the returned array
+			// still has the old membership and must be adjusted here.
 			$alloptions = wp_load_alloptions( true );
-			wp_cache_set( 'alloptions', $alloptions, 'options' );
-			if ( isset( $alloptions[ $option ] ) ) {
+			if ( in_array( $autoload, array( 'yes', 'on' ), true ) ) {
+				$alloptions[ $option ] = $previous->option_value;
+				wp_cache_set( 'alloptions', $alloptions, 'options' );
 				wp_cache_delete( $option, 'options' );
 			} else {
+				unset( $alloptions[ $option ] );
+				wp_cache_set( 'alloptions', $alloptions, 'options' );
 				wp_cache_set( $option, $previous->option_value, 'options' );
 			}
 		}
