@@ -101,10 +101,11 @@ Feature: Set 'autoload' value for an option
       Success:
       """
 
-    # Prime the alloptions cache and run set-autoload in the same process,
+    # Prime the alloptions cache and run set-autoload in the same process
+    # ('launch' => false; runcommand() launches a child process by default),
     # simulating a persistent object cache where the stale entry would
     # otherwise survive across requests.
-    When I run `wp eval 'wp_load_alloptions(); WP_CLI::runcommand( "option set-autoload autoload_cache_test no" ); $alloptions = wp_cache_get( "alloptions", "options" ); echo array_key_exists( "autoload_cache_test", $alloptions ) ? "still-cached" : "removed-from-cache";'`
+    When I run `wp eval 'wp_load_alloptions(); WP_CLI::runcommand( "option set-autoload autoload_cache_test no", array( "launch" => false ) ); $alloptions = wp_cache_get( "alloptions", "options" ); echo array_key_exists( "autoload_cache_test", $alloptions ) ? "still-cached" : "removed-from-cache";'`
     Then STDOUT should contain:
       """
       removed-from-cache
