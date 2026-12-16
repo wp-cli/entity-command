@@ -87,13 +87,6 @@ parameters:
       message: '#^WP_Application_Passwords::(create_new_application_password|delete_all_application_passwords|delete_application_password|get_user_application_password|get_user_application_passwords|record_application_password_usage|update_application_password)\(\) is only available since WordPress version 5\.6\.0\.$#'
       path: src/User_Application_Password_Command.php
 
-    # The single WordPress 5.7 method is additionally behind a `wp_version_compare()`
-    # check in `application_name_exists_for_user()`, which reimplements it for 5.6.
-    -
-      identifier: WPCompat.methodNotAvailable
-      message: '#^WP_Application_Passwords::application_name_exists_for_user\(\) is only available since WordPress version 5\.7\.0\.$#'
-      path: src/User_Application_Password_Command.php
-
     # `wp user privacy-request` aborts on WordPress < 4.9.6 via `before_invoke`.
     -
       identifier: WPCompat.functionNotAvailable
@@ -115,20 +108,6 @@ parameters:
       identifier: WPCompat.functionNotAvailable
       message: '#^(has_blocks|parse_blocks|render_block)\(\) is only available since WordPress version 5\.0\.0\.$#'
       path: src/Post_Block_Command.php
-
-    # WordPress 6.0 only formalized the already documented `...$args` parameter of
-    # `apply_filters()` by adding it to the function signature. Additional arguments
-    # were collected through `func_get_args()` before that.
-    -
-      identifier: WPCompat.parameterNotAvailable.applyfilters.args
-      path: src/Post_Block_Command.php
-
-    # Same for `wpdb::prepare()`, where WordPress 5.3 formalized the already
-    # documented `...$args` parameter. Passing a single array of values is even
-    # handled explicitly by `wpdb::prepare()` itself.
-    -
-      identifier: WPCompat.parameterNotAvailable.wpdbprepare.args
-      path: src/Site_Command.php
 
     # The `$force_cache` parameter of `wp_load_alloptions()` is WordPress 5.3.1+, but
     # older versions simply ignore the extra argument. The cache refresh in
