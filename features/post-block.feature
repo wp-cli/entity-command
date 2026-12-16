@@ -1458,6 +1458,32 @@ Feature: Manage blocks in post content
     And the return code should be 1
 
   @require-wp-5.0
+  Scenario: Remove with a non-numeric index does not remove any block
+    Given a WP install
+    When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph -->" --porcelain`
+    Then save STDOUT as {POST_ID}
+
+    When I try `wp post block remove {POST_ID} --index=abc`
+    Then STDERR should contain:
+      """
+      Invalid index: abc
+      """
+    And the return code should be 1
+
+    When I try `wp post block remove {POST_ID} --index=1,,0`
+    Then STDERR should contain:
+      """
+      Invalid index: .
+      """
+    And the return code should be 1
+
+    When I run `wp post block count {POST_ID} --block=core/paragraph --format=count`
+    Then STDOUT should be:
+      """
+      2
+      """
+
+  @require-wp-5.0
   Scenario: Remove with negative index
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
