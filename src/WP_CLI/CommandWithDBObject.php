@@ -73,26 +73,42 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 			WP_CLI::error( 'Need some fields to update.' );
 		}
 
-		if ( Utils\get_flag_value( $assoc_args, 'defer-term-counting' ) ) {
+		$is_batch            = count( $args ) > 1;
+		$defer_term_counting = (bool) Utils\get_flag_value( $assoc_args, 'defer-term-counting' );
+		if ( $defer_term_counting ) {
 			wp_defer_term_counting( true );
 		}
 
-		foreach ( $args as $obj_id ) {
-			$params = array_merge( $assoc_args, [ $this->obj_id_key => $obj_id ] );
-
-			$status = $this->success_or_failure(
-				$this->wp_error_to_resp(
-					$callback( $params ),
-					"Updated {$this->obj_type} {$obj_id}."
-				)
-			);
+		$prev_defer_comments = null;
+		if ( $is_batch && function_exists( 'wp_defer_comment_counting' ) ) {
+			$prev_defer_comments = wp_defer_comment_counting();
+			if ( ! $prev_defer_comments ) {
+				wp_defer_comment_counting( true );
+			}
 		}
 
-		if ( Utils\get_flag_value( $assoc_args, 'defer-term-counting' ) ) {
-			wp_defer_term_counting( false );
+		try {
+			foreach ( $args as $obj_id ) {
+				$params = array_merge( $assoc_args, [ $this->obj_id_key => $obj_id ] );
+
+				$status = $this->success_or_failure(
+					$this->wp_error_to_resp(
+						$callback( $params ),
+						"Updated {$this->obj_type} {$obj_id}."
+					)
+				);
+			}
+		} finally {
+			if ( null !== $prev_defer_comments && ! $prev_defer_comments ) {
+				wp_defer_comment_counting( false );
+			}
+
+			if ( $defer_term_counting ) {
+				wp_defer_term_counting( false );
+			}
 		}
 
-		exit( $status );
+		WP_CLI::halt( $status );
 	}
 
 	/**
@@ -119,22 +135,38 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 	 * @param callable $callback Function used to delete object.
 	 */
 	protected function _delete( $args, $assoc_args, $callback ) {
-		$status = 0;
+		$status              = 0;
+		$is_batch            = count( $args ) > 1;
+		$defer_term_counting = (bool) Utils\get_flag_value( $assoc_args, 'defer-term-counting' );
 
-		if ( Utils\get_flag_value( $assoc_args, 'defer-term-counting' ) ) {
+		if ( $defer_term_counting ) {
 			wp_defer_term_counting( true );
 		}
 
-		foreach ( $args as $obj_id ) {
-			$result = $callback( $obj_id, $assoc_args );
-			$status = $this->success_or_failure( $result );
+		$prev_defer_comments = null;
+		if ( $is_batch && function_exists( 'wp_defer_comment_counting' ) ) {
+			$prev_defer_comments = wp_defer_comment_counting();
+			if ( ! $prev_defer_comments ) {
+				wp_defer_comment_counting( true );
+			}
 		}
 
-		if ( Utils\get_flag_value( $assoc_args, 'defer-term-counting' ) ) {
-			wp_defer_term_counting( false );
+		try {
+			foreach ( $args as $obj_id ) {
+				$result = $callback( $obj_id, $assoc_args );
+				$status = $this->success_or_failure( $result );
+			}
+		} finally {
+			if ( null !== $prev_defer_comments && ! $prev_defer_comments ) {
+				wp_defer_comment_counting( false );
+			}
+
+			if ( $defer_term_counting ) {
+				wp_defer_term_counting( false );
+			}
 		}
 
-		exit( $status );
+		WP_CLI::halt( $status );
 	}
 
 	/**

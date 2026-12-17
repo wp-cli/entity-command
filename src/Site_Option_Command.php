@@ -318,7 +318,7 @@ class Site_Option_Command extends WP_CLI_Command {
 		try {
 			$value = $traverser->get( $key_path );
 		} catch ( Exception $exception ) {
-			die( 1 );
+			WP_CLI::halt( 1 );
 		}
 
 		WP_CLI::print_value( $value, $assoc_args );
