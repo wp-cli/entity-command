@@ -68,6 +68,13 @@ Feature: Option commands have pluck and patch.
       1
       """
 
+    When I run `wp post meta update 1 test_meta simple-value`
+    And I run `wp eval '$r = WP_CLI::runcommand( "post meta pluck 1 test_meta foo", [ "launch" => false, "exit_error" => false, "return" => "all" ] ); echo $r->return_code . ":continued";'`
+    Then STDOUT should be:
+      """
+      1:continued
+      """
+
   @pluck @pluck-fail
   Scenario: Attempting to pluck from a primitive value fails.
     Given a WP install

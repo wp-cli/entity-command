@@ -129,8 +129,8 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 			}
 		} finally {
 			if ( $did_defer_comments ) {
-				self::$deferred_comment_counting_active = false;
 				wp_defer_comment_counting( false );
+				self::$deferred_comment_counting_active = false;
 			}
 
 			if ( $defer_term_counting ) {
@@ -190,8 +190,8 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 			}
 		} finally {
 			if ( $did_defer_comments ) {
-				self::$deferred_comment_counting_active = false;
 				wp_defer_comment_counting( false );
+				self::$deferred_comment_counting_active = false;
 			}
 
 			if ( $defer_term_counting ) {

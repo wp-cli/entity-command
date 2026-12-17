@@ -1060,7 +1060,7 @@ class Post_Command extends CommandWithDBObject {
 			$formatter->display_items( $query->posts ?? [] );
 		} else {
 			$field            = $formatter->field;
-			$requested_fields = ( null !== $field && '' !== $field ) ? [ $field ] : (array) $formatter->fields;
+			$requested_fields = $field ? [ $field ] : (array) $formatter->fields;
 			$need_url         = in_array( 'url', $requested_fields, true );
 			$only_post_cols   = ! $need_url && self::fields_are_native_post_columns( $requested_fields );
 			$formatter->display_items( $this->query_posts_in_chunks( $query_args, $need_url, $only_post_cols ) );
