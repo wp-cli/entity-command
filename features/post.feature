@@ -1261,3 +1261,12 @@ Feature: Manage WordPress posts
       """
       Warning: Field not found in any item: missing_meta.
       """
+
+    When I run `wp post list --post__in={SECOND} --field=batch_meta`
+    Then STDOUT should be:
+      """
+      second-value
+      """
+
+    When I run `wp post list --post__in={SECOND} --field=url`
+    Then STDOUT should match /^https?:\/\/example\.com\/\?p={SECOND}$/

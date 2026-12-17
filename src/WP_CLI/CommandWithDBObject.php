@@ -15,6 +15,32 @@ use WP_Error;
 abstract class CommandWithDBObject extends WP_CLI_Command {
 
 	/**
+	 * Whether comment counting deferral was started by this class and not yet flushed.
+	 *
+	 * @var bool
+	 */
+	private static $deferred_comment_counting_active = false;
+
+	/**
+	 * Whether the shutdown flush callback has been registered.
+	 *
+	 * @var bool
+	 */
+	private static $deferred_comment_shutdown_registered = false;
+
+	/**
+	 * Flushes deferred comment counting if PHP shuts down mid-batch (e.g. via wp_die() or exit()).
+	 *
+	 * @return void
+	 */
+	public static function flush_deferred_comment_counting() {
+		if ( self::$deferred_comment_counting_active ) {
+			self::$deferred_comment_counting_active = false;
+			wp_defer_comment_counting( false );
+		}
+	}
+
+	/**
 	 * Number of objects that list commands load from the database at a time.
 	 */
 	const LIST_CHUNK_SIZE = 500;
@@ -73,26 +99,46 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 			WP_CLI::error( 'Need some fields to update.' );
 		}
 
-		if ( Utils\get_flag_value( $assoc_args, 'defer-term-counting' ) ) {
+		$is_batch            = count( $args ) > 1;
+		$defer_term_counting = (bool) Utils\get_flag_value( $assoc_args, 'defer-term-counting' );
+		if ( $defer_term_counting ) {
 			wp_defer_term_counting( true );
 		}
 
-		foreach ( $args as $obj_id ) {
-			$params = array_merge( $assoc_args, [ $this->obj_id_key => $obj_id ] );
-
-			$status = $this->success_or_failure(
-				$this->wp_error_to_resp(
-					$callback( $params ),
-					"Updated {$this->obj_type} {$obj_id}."
-				)
-			);
+		$did_defer_comments = false;
+		if ( $is_batch && ! wp_defer_comment_counting() ) {
+			wp_defer_comment_counting( true );
+			$did_defer_comments                     = true;
+			self::$deferred_comment_counting_active = true;
+			if ( ! self::$deferred_comment_shutdown_registered ) {
+				self::$deferred_comment_shutdown_registered = true;
+				register_shutdown_function( [ __CLASS__, 'flush_deferred_comment_counting' ] );
+			}
 		}
 
-		if ( Utils\get_flag_value( $assoc_args, 'defer-term-counting' ) ) {
-			wp_defer_term_counting( false );
+		try {
+			foreach ( $args as $obj_id ) {
+				$params = array_merge( $assoc_args, [ $this->obj_id_key => $obj_id ] );
+
+				$status = $this->success_or_failure(
+					$this->wp_error_to_resp(
+						$callback( $params ),
+						"Updated {$this->obj_type} {$obj_id}."
+					)
+				);
+			}
+		} finally {
+			if ( $did_defer_comments ) {
+				wp_defer_comment_counting( false );
+				self::$deferred_comment_counting_active = false;
+			}
+
+			if ( $defer_term_counting ) {
+				wp_defer_term_counting( false );
+			}
 		}
 
-		exit( $status );
+		WP_CLI::halt( $status );
 	}
 
 	/**
@@ -119,22 +165,41 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 	 * @param callable $callback Function used to delete object.
 	 */
 	protected function _delete( $args, $assoc_args, $callback ) {
-		$status = 0;
+		$status              = 0;
+		$defer_term_counting = (bool) Utils\get_flag_value( $assoc_args, 'defer-term-counting' );
 
-		if ( Utils\get_flag_value( $assoc_args, 'defer-term-counting' ) ) {
+		if ( $defer_term_counting ) {
 			wp_defer_term_counting( true );
 		}
 
-		foreach ( $args as $obj_id ) {
-			$result = $callback( $obj_id, $assoc_args );
-			$status = $this->success_or_failure( $result );
+		$did_defer_comments = false;
+		if ( ! empty( $args ) && ! wp_defer_comment_counting() ) {
+			wp_defer_comment_counting( true );
+			$did_defer_comments                     = true;
+			self::$deferred_comment_counting_active = true;
+			if ( ! self::$deferred_comment_shutdown_registered ) {
+				self::$deferred_comment_shutdown_registered = true;
+				register_shutdown_function( [ __CLASS__, 'flush_deferred_comment_counting' ] );
+			}
 		}
 
-		if ( Utils\get_flag_value( $assoc_args, 'defer-term-counting' ) ) {
-			wp_defer_term_counting( false );
+		try {
+			foreach ( $args as $obj_id ) {
+				$result = $callback( $obj_id, $assoc_args );
+				$status = $this->success_or_failure( $result );
+			}
+		} finally {
+			if ( $did_defer_comments ) {
+				wp_defer_comment_counting( false );
+				self::$deferred_comment_counting_active = false;
+			}
+
+			if ( $defer_term_counting ) {
+				wp_defer_term_counting( false );
+			}
 		}
 
-		exit( $status );
+		WP_CLI::halt( $status );
 	}
 
 	/**

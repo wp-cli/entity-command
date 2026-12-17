@@ -1048,18 +1048,69 @@ class Post_Command extends CommandWithDBObject {
 		}
 
 		if ( 'ids' === $formatter->format ) {
-			$query_args['fields'] = 'ids';
-			$query                = new WP_Query( $query_args );
+			$query_args['fields']        = 'ids';
+			$query_args['no_found_rows'] = true;
+			$query                       = new WP_Query( $query_args );
 			// @phpstan-ignore argument.type
 			echo implode( ' ', $query->posts );
 		} elseif ( 'count' === $formatter->format ) {
-			$query_args['fields'] = 'ids';
-			$query                = new WP_Query( $query_args );
+			$query_args['fields']        = 'ids';
+			$query_args['no_found_rows'] = true;
+			$query                       = new WP_Query( $query_args );
 			$formatter->display_items( $query->posts ?? [] );
 		} else {
-			$need_url = 'url' === $formatter->field || in_array( 'url', (array) $formatter->fields, true );
-			$formatter->display_items( $this->query_posts_in_chunks( $query_args, $need_url ) );
+			$field            = $formatter->field;
+			$requested_fields = $field ? [ $field ] : (array) $formatter->fields;
+			$need_url         = in_array( 'url', $requested_fields, true );
+			$only_post_cols   = ! $need_url && self::fields_are_native_post_columns( $requested_fields );
+			$formatter->display_items( $this->query_posts_in_chunks( $query_args, $need_url, $only_post_cols ) );
 		}
+	}
+
+	/**
+	 * Checks whether every requested field maps directly to a column on the posts table.
+	 *
+	 * @param array<int|string, mixed> $fields Requested output fields.
+	 * @return bool
+	 */
+	private static function fields_are_native_post_columns( array $fields ) {
+		static $native_columns = [
+			'ID'                    => true,
+			'post_author'           => true,
+			'post_date'             => true,
+			'post_date_gmt'         => true,
+			'post_content'          => true,
+			'post_title'            => true,
+			'post_excerpt'          => true,
+			'post_status'           => true,
+			'comment_status'        => true,
+			'ping_status'           => true,
+			'post_password'         => true,
+			'post_name'             => true,
+			'to_ping'               => true,
+			'pinged'                => true,
+			'post_modified'         => true,
+			'post_modified_gmt'     => true,
+			'post_content_filtered' => true,
+			'post_parent'           => true,
+			'guid'                  => true,
+			'menu_order'            => true,
+			'post_type'             => true,
+			'post_mime_type'        => true,
+			'comment_count'         => true,
+		];
+
+		if ( empty( $fields ) ) {
+			return false;
+		}
+
+		foreach ( $fields as $field ) {
+			if ( ! is_string( $field ) || ! isset( $native_columns[ $field ] ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**
@@ -1073,13 +1124,22 @@ class Post_Command extends CommandWithDBObject {
 	 * cache. The formatter reads the requested fields of each post while it is the current
 	 * item, before the cache of its chunk is cleared, even when it can't stream them.
 	 *
-	 * @param array<string, mixed> $query_args WP_Query arguments.
-	 * @param bool                 $need_url   Whether to add the `url` property to each post.
+	 * @param array<string, mixed> $query_args     WP_Query arguments.
+	 * @param bool                 $need_url       Whether to add the `url` property to each post.
+	 * @param bool                 $only_post_cols Whether all requested fields are native posts table columns.
 	 * @return \Generator<int, \WP_Post>
 	 */
-	private function query_posts_in_chunks( $query_args, $need_url ) {
+	private function query_posts_in_chunks( $query_args, $need_url, $only_post_cols = false ) {
 		/** @var int[] $ids */
-		$ids = ( new WP_Query( array_merge( $query_args, [ 'fields' => 'ids' ] ) ) )->posts;
+		$ids = ( new WP_Query(
+			array_merge(
+				$query_args,
+				[
+					'fields'        => 'ids',
+					'no_found_rows' => true,
+				]
+			)
+		) )->posts;
 
 		$chunk_args = $query_args;
 		unset( $chunk_args['offset'], $chunk_args['paged'], $chunk_args['page'], $chunk_args['nopaging'] );
@@ -1088,6 +1148,14 @@ class Post_Command extends CommandWithDBObject {
 		$chunk_args['orderby']             = 'none';
 		$chunk_args['no_found_rows']       = true;
 		$chunk_args['ignore_sticky_posts'] = true;
+		if ( $only_post_cols ) {
+			if ( ! array_key_exists( 'update_post_meta_cache', $chunk_args ) ) {
+				$chunk_args['update_post_meta_cache'] = false;
+			}
+			if ( ! array_key_exists( 'update_post_term_cache', $chunk_args ) ) {
+				$chunk_args['update_post_term_cache'] = false;
+			}
+		}
 
 		// Slice one chunk at a time, as array_chunk() would hold a second copy of all IDs.
 		$total = count( $ids );
