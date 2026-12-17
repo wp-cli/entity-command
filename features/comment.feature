@@ -498,3 +498,48 @@ Feature: Manage WordPress comments
 
     When I run `wp comment list --orderby=comment_ID --order=asc --number=1 --fields=comment_ID,url --format=csv`
     Then STDOUT should match /^comment_ID,url\n(\d+),https?:\/\/example\.com\/\?p=1#comment-\1$/
+
+  Scenario: Batch deleting comments updates post comment_count even if interrupted mid-batch
+    Given a WP install
+    And I run `wp post create --post_title="Comment Batch" --post_status=publish --porcelain`
+    And save STDOUT as {POST_ID}
+    And I run `wp comment create --comment_post_ID={POST_ID} --comment_content="First" --comment_approved=1 --porcelain`
+    And save STDOUT as {C1}
+    And I run `wp comment create --comment_post_ID={POST_ID} --comment_content="Second" --comment_approved=1 --porcelain`
+    And save STDOUT as {C2}
+    And I run `wp comment create --comment_post_ID={POST_ID} --comment_content="Third" --comment_approved=1 --porcelain`
+    And save STDOUT as {C3}
+
+    When I run `wp post get {POST_ID} --field=comment_count`
+    Then STDOUT should be:
+      """
+      3
+      """
+
+    When I run `wp comment delete {C1} {C2} --force`
+    And I run `wp post get {POST_ID} --field=comment_count`
+    Then STDOUT should be:
+      """
+      1
+      """
+
+    Given I run `wp comment create --comment_post_ID={POST_ID} --comment_content="Fourth" --comment_approved=1 --porcelain`
+    And save STDOUT as {C4}
+    And a die-on-second.php file:
+      """php
+      <?php
+      WP_CLI::add_wp_hook( 'delete_comment', static function ( $comment_id ) {
+          if ( (int) $comment_id === (int) getenv( 'DIE_COMMENT_ID' ) ) {
+              wp_die( 'Simulated mid-batch abort' );
+          }
+      } );
+      """
+
+    When I try `DIE_COMMENT_ID={C4} wp --require=die-on-second.php comment delete {C3} {C4} --force`
+    Then the return code should be 1
+
+    When I run `wp post get {POST_ID} --field=comment_count`
+    Then STDOUT should be:
+      """
+      1
+      """

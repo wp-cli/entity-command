@@ -1048,22 +1048,19 @@ class Post_Command extends CommandWithDBObject {
 		}
 
 		if ( 'ids' === $formatter->format ) {
-			$query_args['fields']                 = 'ids';
-			$query_args['no_found_rows']          = true;
-			$query_args['update_post_meta_cache'] = false;
-			$query_args['update_post_term_cache'] = false;
-			$query                                = new WP_Query( $query_args );
+			$query_args['fields']        = 'ids';
+			$query_args['no_found_rows'] = true;
+			$query                       = new WP_Query( $query_args );
 			// @phpstan-ignore argument.type
 			echo implode( ' ', $query->posts );
 		} elseif ( 'count' === $formatter->format ) {
-			$query_args['fields']                 = 'ids';
-			$query_args['no_found_rows']          = true;
-			$query_args['update_post_meta_cache'] = false;
-			$query_args['update_post_term_cache'] = false;
-			$query                                = new WP_Query( $query_args );
+			$query_args['fields']        = 'ids';
+			$query_args['no_found_rows'] = true;
+			$query                       = new WP_Query( $query_args );
 			$formatter->display_items( $query->posts ?? [] );
 		} else {
-			$requested_fields = ! empty( $formatter->field ) ? [ $formatter->field ] : (array) $formatter->fields;
+			$field            = $formatter->field;
+			$requested_fields = ( null !== $field && '' !== $field ) ? [ $field ] : (array) $formatter->fields;
 			$need_url         = in_array( 'url', $requested_fields, true );
 			$only_post_cols   = ! $need_url && self::fields_are_native_post_columns( $requested_fields );
 			$formatter->display_items( $this->query_posts_in_chunks( $query_args, $need_url, $only_post_cols ) );
@@ -1138,10 +1135,8 @@ class Post_Command extends CommandWithDBObject {
 			array_merge(
 				$query_args,
 				[
-					'fields'                 => 'ids',
-					'no_found_rows'          => true,
-					'update_post_meta_cache' => false,
-					'update_post_term_cache' => false,
+					'fields'        => 'ids',
+					'no_found_rows' => true,
 				]
 			)
 		) )->posts;
