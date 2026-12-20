@@ -1,6 +1,5 @@
 Feature: Manage term custom fields
 
-  @require-wp-4.4
   Scenario: Term meta CRUD
     Given a WP install
 

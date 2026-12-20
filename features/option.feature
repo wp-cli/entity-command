@@ -137,7 +137,6 @@ Feature: Manage WordPress options
       }
       """
 
-  @require-wp-4.2
   @less-than-wp-6.6
   Scenario: Update autoload value for custom option
     Given a WP install
@@ -325,7 +324,6 @@ Feature: Manage WordPress options
       """
     And the return code should be 1
 
-  @require-wp-4.2
   @less-than-wp-6.6
   Scenario: Managed autoloaded options
     Given a WP install

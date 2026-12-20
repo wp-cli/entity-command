@@ -465,7 +465,6 @@ Feature: Manage WordPress comments
       My\New\Comment
       """
 
-  @require-wp-4.4
   Scenario: Approving/unapproving/unspamming/untrashing (approved) comments with no comment post id should not produce PHP notices for WP >= 4.4
     Given I run `wp comment create --comment_approved=0 --porcelain`
     And save STDOUT as {COMMENT_ID}
