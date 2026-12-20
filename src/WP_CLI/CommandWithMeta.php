@@ -170,7 +170,7 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 		$value = $this->get_metadata( $object_id, $meta_key, $single );
 
 		if ( '' === $value ) {
-			die( 1 );
+			WP_CLI::halt( 1 );
 		}
 
 		WP_CLI::print_value( $value, $assoc_args );
@@ -378,7 +378,7 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 		try {
 			$value = $traverser->get( $key_path );
 		} catch ( Exception $exception ) {
-			die( 1 );
+			WP_CLI::halt( 1 );
 		}
 
 		WP_CLI::print_value( $value, $assoc_args );

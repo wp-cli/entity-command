@@ -62,6 +62,26 @@ Feature: Option commands have pluck and patch.
     Then STDOUT should be empty
     And the return code should be 1
 
+    When I run `wp eval '$r = WP_CLI::runcommand( "option pluck option_name foo", [ "launch" => false, "exit_error" => false, "return" => "all" ] ); echo $r->return_code . ":continued";'`
+    Then STDOUT should be:
+      """
+      1:continued
+      """
+
+    When I run `wp post meta update 1 test_meta simple-value`
+    And I run `wp eval '$r = WP_CLI::runcommand( "post meta pluck 1 test_meta foo", [ "launch" => false, "exit_error" => false, "return" => "all" ] ); echo $r->return_code . ":continued";'`
+    Then STDOUT should be:
+      """
+      1:continued
+      """
+
+    When I run `wp post meta update 1 empty_meta ""`
+    And I run `wp eval '$r = WP_CLI::runcommand( "post meta get 1 empty_meta", [ "launch" => false, "exit_error" => false, "return" => "all" ] ); echo $r->return_code . ":continued";'`
+    Then STDOUT should be:
+      """
+      1:continued
+      """
+
   @pluck @pluck-fail
   Scenario: Attempting to pluck from a primitive value fails.
     Given a WP install
@@ -70,6 +90,12 @@ Feature: Option commands have pluck and patch.
     When I try `wp option pluck option_name foo`
     Then STDOUT should be empty
     And the return code should be 1
+
+    When I run `wp eval '$r = WP_CLI::runcommand( "option pluck option_name foo", [ "launch" => false, "exit_error" => false, "return" => "all" ] ); echo $r->return_code;'`
+    Then STDOUT should be:
+      """
+      1
+      """
 
   @pluck @pluck-numeric
   Scenario: A nested value can be retrieved from an integer key.
