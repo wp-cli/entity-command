@@ -233,7 +233,6 @@ Feature: Manage WordPress users
       """
     And the return code should be 1
 
-  @require-wp-4.0
   Scenario: Trying to delete super admin
     Given a WP multisite install
 
@@ -745,7 +744,6 @@ Feature: Manage WordPress users
       0
       """
 
-  @require-wp-4.3
   Scenario: Sending emails on update
     Given a WP install
 

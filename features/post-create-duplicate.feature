@@ -41,7 +41,6 @@ Feature: Create Duplicate WordPress post from existing posts.
       {TAG_ID}
       """
 
-  @require-wp-4.4
   Scenario: Generate duplicate post with post metadata.
     When I run `wp post create --post_title='Test Post' --meta_input='{"key1":"value1","key2":"value2"}' --porcelain`
     Then save STDOUT as {POST_ID}

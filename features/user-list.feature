@@ -1,6 +1,5 @@
 Feature: List WordPress users
 
-  @require-wp-4.4
   Scenario: List users of specific roles
     Given a WP install
     And these setup commands:
@@ -43,7 +42,6 @@ Feature: List WordPress users
       roles
       """
 
-  @require-wp-4.9
   Scenario: List users without roles
     Given a WP install
     When I run `wp user create bili bili@example.com --porcelain`

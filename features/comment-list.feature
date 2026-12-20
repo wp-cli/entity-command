@@ -1,6 +1,5 @@
 Feature: List WordPress comments
 
-  @require-wp-4.1
   Scenario: Filter comments based on `comment__in` and `comment__not_in`
     Given a WP install
 
