@@ -1473,7 +1473,14 @@ Feature: Manage blocks in post content
     When I try `wp post block remove {POST_ID} --index=1,,0`
     Then STDERR should contain:
       """
-      Invalid index: .
+      Empty index in --index.
+      """
+    And the return code should be 1
+
+    When I try `wp post block remove {POST_ID} --index=`
+    Then STDERR should contain:
+      """
+      Empty index in --index.
       """
     And the return code should be 1
 

@@ -1554,7 +1554,11 @@ class Post_Block_Command extends WP_CLI_Command {
 				}
 			);
 			if ( ! empty( $invalid ) ) {
-				WP_CLI::error( 'Invalid index: ' . reset( $invalid ) . '. Indices must be whole numbers, separated by commas.' );
+				$first_invalid = reset( $invalid );
+				if ( '' === $first_invalid ) {
+					WP_CLI::error( 'Empty index in --index. Indices must be whole numbers, separated by commas.' );
+				}
+				WP_CLI::error( "Invalid index: {$first_invalid}. Indices must be whole numbers, separated by commas." );
 			}
 
 			$index_array = array_map( 'intval', $index_array );
