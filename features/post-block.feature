@@ -1491,6 +1491,102 @@ Feature: Manage blocks in post content
       """
 
   @require-wp-5.0
+  Scenario: Remove with a repeated index removes the block once
+    Given a WP install
+    When I run `wp post create --post_title="Four Blocks" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Fourth</p><!-- /wp:paragraph -->" --porcelain`
+    Then save STDOUT as {POST_ID}
+
+    When I run `wp post block remove {POST_ID} --index=1,1`
+    Then STDOUT should be:
+      """
+      Success: Removed 1 block from post {POST_ID}.
+      """
+
+    When I run `wp post get {POST_ID} --field=post_content`
+    Then STDOUT should contain:
+      """
+      First
+      """
+    And STDOUT should not contain:
+      """
+      Second
+      """
+    And STDOUT should contain:
+      """
+      Third
+      """
+    And STDOUT should contain:
+      """
+      Fourth
+      """
+
+  @require-wp-5.0
+  Scenario: Remove with a repeated index when blocks are separated by blank lines
+    Given a WP install
+    And a content.txt file:
+      """
+      <!-- wp:paragraph -->
+      <p>First</p>
+      <!-- /wp:paragraph -->
+      
+      <!-- wp:paragraph -->
+      <p>Second</p>
+      <!-- /wp:paragraph -->
+      
+      <!-- wp:paragraph -->
+      <p>Third</p>
+      <!-- /wp:paragraph -->
+      
+      <!-- wp:paragraph -->
+      <p>Fourth</p>
+      <!-- /wp:paragraph -->
+      """
+    When I run `wp post create content.txt --post_title="Four Blocks" --porcelain`
+    Then save STDOUT as {POST_ID}
+
+    When I run `wp post block remove {POST_ID} --index=1,1`
+    Then STDOUT should be:
+      """
+      Success: Removed 1 block from post {POST_ID}.
+      """
+
+    When I run `wp post block count {POST_ID} --block=core/paragraph --format=count`
+    Then STDOUT should be:
+      """
+      3
+      """
+
+  @require-wp-5.0
+  Scenario: Remove with a repeated index at the end of the post
+    Given a WP install
+    When I run `wp post create --post_title="Four Blocks" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Fourth</p><!-- /wp:paragraph -->" --porcelain`
+    Then save STDOUT as {POST_ID}
+
+    When I run `wp post block remove {POST_ID} --index=3,3 --porcelain`
+    Then STDOUT should be:
+      """
+      1
+      """
+
+    When I run `wp post block count {POST_ID} --block=core/paragraph --format=count`
+    Then STDOUT should be:
+      """
+      3
+      """
+
+    When I run `wp post block remove {POST_ID} --index=0,00 --porcelain`
+    Then STDOUT should be:
+      """
+      1
+      """
+
+    When I run `wp post block count {POST_ID} --block=core/paragraph --format=count`
+    Then STDOUT should be:
+      """
+      2
+      """
+
+  @require-wp-5.0
   Scenario: Remove with negative index
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
