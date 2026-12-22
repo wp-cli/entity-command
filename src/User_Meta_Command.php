@@ -142,7 +142,7 @@ class User_Meta_Command extends CommandWithMeta {
 	 *     3
 	 *
 	 * @param array{0: string, 1: string} $args Positional arguments.
-	 * @param array{format: 'table'|'csv'|'json'|'yaml'} $assoc_args Associative arguments.
+	 * @param array{single?: bool, format: 'table'|'csv'|'json'|'yaml'} $assoc_args Associative arguments.
 	 */
 	public function get( $args, $assoc_args ) {
 		$args = $this->replace_login_with_user_id( $args );

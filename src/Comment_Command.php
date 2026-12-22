@@ -539,7 +539,7 @@ class Comment_Command extends CommandWithDBObject {
 			return;
 		} else {
 			/**
-			 * @var array<int<0, max>|\WP_Comment> $comments
+			 * @var array<int, \WP_Comment>|array<int<0, max>> $comments
 			 */
 
 			if ( 'ids' === $formatter->format ) {
@@ -875,7 +875,7 @@ class Comment_Command extends CommandWithDBObject {
 	 *     total_comments:  19
 	 */
 	public function count( $args, $assoc_args ) {
-		$post_id = $args[0] ?? null;
+		$post_id = $args[0] ?? 0;
 
 		$count = wp_count_comments( $post_id );
 
