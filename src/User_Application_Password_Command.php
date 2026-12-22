@@ -388,8 +388,8 @@ final class User_Application_Password_Command {
 	 *     $ wp user application-password update 123 6633824d-c1d7-4f79-9dd5-4586f734d69e --name=newappname
 	 *     Success: Updated application password.
 	 *
-	 * @param array $args       Indexed array of positional arguments.
-	 * @param array $assoc_args Associative array of associative arguments.
+	 * @param array                $args       Indexed array of positional arguments.
+	 * @param array{name?: string} $assoc_args Associative array of associative arguments.
 	 * @throws ExitException If the application password could not be created.
 	 */
 	public function update( $args, $assoc_args ) {

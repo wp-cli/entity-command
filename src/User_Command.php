@@ -1300,6 +1300,7 @@ class User_Command extends CommandWithDBObject {
 				WP_CLI::warning( "{$new_user['user_login']} has an invalid role." );
 				continue;
 			}
+			unset( $new_user['roles'] );
 
 			// User already exists and we just need to add them to the site if they aren't already there
 			$existing_user = get_user_by( 'email', $new_user['user_email'] );

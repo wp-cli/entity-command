@@ -539,7 +539,7 @@ class Comment_Command extends CommandWithDBObject {
 			return;
 		} else {
 			/**
-			 * @var array<int<0, max>|\WP_Comment> $comments
+			 * @var array<int, \WP_Comment>|array<int<0, max>> $comments
 			 */
 
 			if ( 'ids' === $formatter->format ) {
@@ -624,12 +624,12 @@ class Comment_Command extends CommandWithDBObject {
 				}
 			}
 
-			foreach ( $chunk as $id ) {
-				if ( ! isset( $comments[ (int) $id ] ) ) {
+			foreach ( $chunk as $comment_id ) {
+				if ( ! isset( $comments[ (int) $comment_id ] ) ) {
 					continue;
 				}
 
-				$comment = $comments[ (int) $id ];
+				$comment = $comments[ (int) $comment_id ];
 				if ( $need_url ) {
 					// @phpstan-ignore property.notFound
 					$comment->url = get_comment_link( $comment );
@@ -875,7 +875,7 @@ class Comment_Command extends CommandWithDBObject {
 	 *     total_comments:  19
 	 */
 	public function count( $args, $assoc_args ) {
-		$post_id = $args[0] ?? null;
+		$post_id = $args[0] ?? 0;
 
 		$count = wp_count_comments( $post_id );
 
@@ -885,8 +885,8 @@ class Comment_Command extends CommandWithDBObject {
 		// @phpstan-ignore assign.propertyReadOnly
 		$count->total_comments = $total;
 
-		foreach ( (array) $count as $status => $count ) {
-			WP_CLI::line( str_pad( "$status:", 17 ) . $count );
+		foreach ( (array) $count as $status => $status_count ) {
+			WP_CLI::line( str_pad( "$status:", 17 ) . $status_count );
 		}
 	}
 

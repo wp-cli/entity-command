@@ -149,7 +149,6 @@ class Post_Revision_Command {
 		$from_revision = $this->get_post_or_revision( $from_id, 'from' );
 
 		// Get the 'to' revision or post
-		$to_revision = null;
 		if ( $to_id ) {
 			$to_revision = $this->get_post_or_revision( $to_id, 'to' );
 		} elseif ( 'revision' === $from_revision->post_type ) {
