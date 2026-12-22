@@ -1561,7 +1561,7 @@ class Post_Block_Command extends WP_CLI_Command {
 				WP_CLI::error( "Invalid index: {$first_invalid}. Indices must be whole numbers, separated by commas." );
 			}
 
-			$index_array = array_map( 'intval', $index_array );
+			$index_array = array_unique( array_map( 'intval', $index_array ) );
 
 			// Validate all indices first.
 			foreach ( $index_array as $idx ) {
