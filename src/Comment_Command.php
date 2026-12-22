@@ -624,12 +624,12 @@ class Comment_Command extends CommandWithDBObject {
 				}
 			}
 
-			foreach ( $chunk as $id ) {
-				if ( ! isset( $comments[ (int) $id ] ) ) {
+			foreach ( $chunk as $comment_id ) {
+				if ( ! isset( $comments[ (int) $comment_id ] ) ) {
 					continue;
 				}
 
-				$comment = $comments[ (int) $id ];
+				$comment = $comments[ (int) $comment_id ];
 				if ( $need_url ) {
 					// @phpstan-ignore property.notFound
 					$comment->url = get_comment_link( $comment );
@@ -885,8 +885,8 @@ class Comment_Command extends CommandWithDBObject {
 		// @phpstan-ignore assign.propertyReadOnly
 		$count->total_comments = $total;
 
-		foreach ( (array) $count as $status => $count ) {
-			WP_CLI::line( str_pad( "$status:", 17 ) . $count );
+		foreach ( (array) $count as $status => $status_count ) {
+			WP_CLI::line( str_pad( "$status:", 17 ) . $status_count );
 		}
 	}
 

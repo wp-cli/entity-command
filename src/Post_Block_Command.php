@@ -388,10 +388,10 @@ class Post_Block_Command extends WP_CLI_Command {
 		// Recalculate index map after removal.
 		$new_filtered  = [];
 		$new_index_map = [];
-		foreach ( $blocks as $idx => $block ) {
-			if ( ! empty( $block['blockName'] ) ) {
+		foreach ( $blocks as $idx => $current_block ) {
+			if ( ! empty( $current_block['blockName'] ) ) {
 				$new_index_map[ count( $new_filtered ) ] = (int) $idx;
-				$new_filtered[]                          = $block;
+				$new_filtered[]                          = $current_block;
 			}
 		}
 
@@ -400,7 +400,7 @@ class Post_Block_Command extends WP_CLI_Command {
 			// Insert at end.
 			$insert_pos = count( $blocks );
 		} else {
-			$insert_pos = (int) $new_index_map[ $to_index ];
+			$insert_pos = $new_index_map[ $to_index ];
 		}
 
 		// Insert at new position.

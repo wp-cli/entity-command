@@ -210,12 +210,12 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 
 		if ( Utils\get_flag_value( $assoc_args, 'all' ) ) {
 			$errors = false;
-			foreach ( $this->get_metadata( $object_id ) as $meta_key => $values ) {
-				$success = $this->delete_metadata( $object_id, $meta_key );
+			foreach ( $this->get_metadata( $object_id ) as $key => $values ) {
+				$success = $this->delete_metadata( $object_id, $key );
 				if ( $success ) {
-					WP_CLI::log( "Deleted '{$meta_key}' custom field." );
+					WP_CLI::log( "Deleted '{$key}' custom field." );
 				} else {
-					WP_CLI::warning( "Failed to delete '{$meta_key}' custom field." );
+					WP_CLI::warning( "Failed to delete '{$key}' custom field." );
 					$errors = true;
 				}
 			}

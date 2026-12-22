@@ -48,8 +48,7 @@ class Network_Meta_Command extends CommandWithMeta {
 	 *                           metadata entries with the specified value.
 	 *                           Otherwise, update all entries.
 	 *
-	 * @return int|bool Meta ID if the key didn't exist, true on successful
-	 *                  update, false on failure.
+	 * @return bool True on successful update, false on failure.
 	 */
 	protected function update_metadata( $object_id, $meta_key, $meta_value, $prev_value = '' ) {
 		return update_network_option( $object_id, $meta_key, $meta_value );
