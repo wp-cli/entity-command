@@ -527,11 +527,14 @@ Feature: Manage WordPress comments
     And a die-on-second.php file:
       """php
       <?php
-      WP_CLI::add_wp_hook( 'delete_comment', static function ( $comment_id ) {
-          if ( (int) $comment_id === (int) getenv( 'DIE_COMMENT_ID' ) ) {
-              wp_die( 'Simulated mid-batch abort' );
+      WP_CLI::add_wp_hook(
+          'delete_comment',
+          static function ( $comment_id ) {
+              if ( (int) $comment_id === (int) getenv( 'DIE_COMMENT_ID' ) ) {
+                  wp_die( 'Simulated mid-batch abort' );
+              }
           }
-      } );
+      );
       """
 
     When I try `DIE_COMMENT_ID={C4} wp --require=die-on-second.php comment delete {C3} {C4} --force`

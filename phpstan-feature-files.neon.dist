@@ -1,0 +1,14 @@
+# Opts this package into the static analysis of the PHP blocks in its feature files.
+#
+# The defaults in `phpstan/feature-files.neon` are applied first.
+
+parameters:
+	ignoreErrors:
+		# These scenarios are tagged `@require-wp-7.1`, so `wp_register_icon_collection()`
+		# and `wp_register_icon()` are always available when they run.
+		-
+			identifier: WPCompat.functionNotAvailable
+			message: '#^wp_register_icon(_collection)?\(\) is only available since WordPress version 7\.1\.0\.$#'
+			paths:
+				- '*/icon-collection.feature_L*.php'
+				- '*/icon.feature_L*.php'

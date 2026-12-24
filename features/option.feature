@@ -291,13 +291,13 @@ Feature: Manage WordPress options
       """
       <?php
       add_filter(
-        'query',
-        static function ( $query ) {
-          if ( false !== strpos( $query, 'SET `autoload` =' ) && false !== strpos( $query, "`option_name` = 'hello'" ) ) {
-            return 'UPDATE wp_cli_missing_table SET autoload = 1';
+          'query',
+          static function ( $query ) {
+              if ( false !== strpos( $query, 'SET `autoload` =' ) && false !== strpos( $query, "`option_name` = 'hello'" ) ) {
+                  return 'UPDATE wp_cli_missing_table SET autoload = 1';
+              }
+              return $query;
           }
-          return $query;
-        }
       );
       """
     And I run `wp option add hello world --autoload=on`

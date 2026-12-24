@@ -181,7 +181,7 @@ Feature: Manage blocks in post content
       Title</h2>
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Insert a block into a post
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph -->" --porcelain`
@@ -211,7 +211,7 @@ Feature: Manage blocks in post content
       | core/paragraph | 2     |
       | core/heading   | 1     |
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Insert a block with attributes
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -229,7 +229,7 @@ Feature: Manage blocks in post content
       "level": 3
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove a block by index
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph -->" --porcelain`
@@ -255,7 +255,7 @@ Feature: Manage blocks in post content
       Second
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove multiple blocks by indices
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph -->" --porcelain`
@@ -281,7 +281,7 @@ Feature: Manage blocks in post content
       Third
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove blocks by name
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Para 1</p><!-- /wp:paragraph --><!-- wp:heading --><h2>Heading</h2><!-- /wp:heading --><!-- wp:paragraph --><p>Para 2</p><!-- /wp:paragraph -->" --porcelain`
@@ -299,7 +299,7 @@ Feature: Manage blocks in post content
       | core/paragraph | 1     |
       | core/heading   | 1     |
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove all blocks of a type
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Para 1</p><!-- /wp:paragraph --><!-- wp:heading --><h2>Heading</h2><!-- /wp:heading --><!-- wp:paragraph --><p>Para 2</p><!-- /wp:paragraph -->" --porcelain`
@@ -320,7 +320,7 @@ Feature: Manage blocks in post content
       core/paragraph
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Replace blocks
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Content</p><!-- /wp:paragraph -->" --porcelain`
@@ -341,7 +341,7 @@ Feature: Manage blocks in post content
     When I try `wp post has-block {POST_ID} core/paragraph`
     Then the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Replace all blocks of a type
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Para 1</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Para 2</p><!-- /wp:paragraph -->" --porcelain`
@@ -362,7 +362,7 @@ Feature: Manage blocks in post content
       core/paragraph
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Replace block with new attributes
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:heading {\"level\":2} --><h2>Title</h2><!-- /wp:heading -->" --porcelain`
@@ -398,7 +398,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Error handling for remove without block name or index
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -411,7 +411,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Porcelain output for insert
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -423,7 +423,7 @@ Feature: Manage blocks in post content
       {POST_ID}
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Porcelain output for remove
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -435,7 +435,7 @@ Feature: Manage blocks in post content
       1
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Porcelain output for replace
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -505,7 +505,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Update block attributes
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:heading {\"level\":2} --><h2>Title</h2><!-- /wp:heading -->" --porcelain`
@@ -523,7 +523,7 @@ Feature: Manage blocks in post content
       "level": 3
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Update heading level syncs HTML tag
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:heading {\"level\":2} --><h2>Original Title</h2><!-- /wp:heading -->" --porcelain`
@@ -553,7 +553,7 @@ Feature: Manage blocks in post content
       <h2>
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Update list ordered attribute syncs HTML tag
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:list --><ul><li>Item 1</li><li>Item 2</li></ul><!-- /wp:list -->" --porcelain`
@@ -580,7 +580,7 @@ Feature: Manage blocks in post content
       <ul>
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Update block with custom HTML sync filter via --require
     Given a WP install
     And a custom-sync-filter.php file:
@@ -618,7 +618,7 @@ Feature: Manage blocks in post content
       <p class="my-custom-class">Hello World</p>
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Update block content
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Old text</p><!-- /wp:paragraph -->" --porcelain`
@@ -640,7 +640,7 @@ Feature: Manage blocks in post content
       Old text
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Update block with replace-attrs flag
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:heading {\"level\":2,\"align\":\"center\"} --><h2 class=\"has-text-align-center\">Title</h2><!-- /wp:heading -->" --porcelain`
@@ -662,7 +662,7 @@ Feature: Manage blocks in post content
       "align"
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Error when no attrs or content provided for update
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -675,7 +675,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Porcelain output for update
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -687,7 +687,7 @@ Feature: Manage blocks in post content
       {POST_ID}
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Move block forward
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph -->" --porcelain`
@@ -702,7 +702,7 @@ Feature: Manage blocks in post content
     When I run `wp post block render {POST_ID}`
     Then STDOUT should match /Second.*First/s
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Move block backward
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph -->" --porcelain`
@@ -717,7 +717,7 @@ Feature: Manage blocks in post content
     When I run `wp post block render {POST_ID}`
     Then STDOUT should match /Third.*First/s
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Move block same index warning
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph -->" --porcelain`
@@ -730,7 +730,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 0
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Error on invalid move indices
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph -->" --porcelain`
@@ -750,7 +750,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Porcelain output for move
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph -->" --porcelain`
@@ -836,7 +836,7 @@ Feature: Manage blocks in post content
       "blockName": "core/paragraph"
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Import blocks from file
     Given a WP install
     And a blocks-import.json file:
@@ -863,7 +863,7 @@ Feature: Manage blocks in post content
       | core/heading   | 1     |
       | core/paragraph | 1     |
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Import blocks at start
     Given a WP install
     And a blocks-import.json file:
@@ -886,7 +886,7 @@ Feature: Manage blocks in post content
     When I run `wp post block render {POST_ID}`
     Then STDOUT should match /First.*Second/s
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Import blocks with replace
     Given a WP install
     And a blocks-import.json file:
@@ -915,7 +915,7 @@ Feature: Manage blocks in post content
       core/paragraph
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Import error on missing file
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -928,7 +928,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Porcelain output for import
     Given a WP install
     And a blocks-import.json file:
@@ -988,7 +988,7 @@ Feature: Manage blocks in post content
       2
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Clone block with default position (after)
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph -->" --porcelain`
@@ -1005,7 +1005,7 @@ Feature: Manage blocks in post content
       | blockName      | count |
       | core/paragraph | 3     |
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Clone block to end
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:heading --><h2>Title</h2><!-- /wp:heading -->" --porcelain`
@@ -1020,7 +1020,7 @@ Feature: Manage blocks in post content
     When I run `wp post block render {POST_ID}`
     Then STDOUT should match /First.*Title.*First/s
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Clone block to start
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:heading --><h2>Title</h2><!-- /wp:heading -->" --porcelain`
@@ -1035,7 +1035,7 @@ Feature: Manage blocks in post content
     When I run `wp post block render {POST_ID}`
     Then STDOUT should match /Title.*First.*Title/s
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Porcelain output for clone
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -1047,7 +1047,7 @@ Feature: Manage blocks in post content
       1
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Error on invalid clone index
     Given a WP install
     When I run `wp post create --post_title="Block Post" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -1205,7 +1205,7 @@ Feature: Manage blocks in post content
     # Dynamic blocks render at runtime - output depends on site content
     Then STDOUT should not be empty
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Insert block at specific numeric position
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph -->" --porcelain`
@@ -1220,7 +1220,7 @@ Feature: Manage blocks in post content
     When I run `wp post block render {POST_ID}`
     Then STDOUT should match /First.*Second.*Third/s
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove all blocks from post
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>Only block</p><!-- /wp:paragraph -->" --porcelain`
@@ -1238,7 +1238,7 @@ Feature: Manage blocks in post content
       0
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Replace when no matches found
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -1251,7 +1251,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 0
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Update with invalid attrs JSON
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:heading --><h2>Title</h2><!-- /wp:heading -->" --porcelain`
@@ -1264,7 +1264,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Import invalid JSON file
     Given a WP install
     And a bad-import.json file:
@@ -1408,7 +1408,7 @@ Feature: Manage blocks in post content
       Inner</p>
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Insert self-closing block
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>Before</p><!-- /wp:paragraph -->" --porcelain`
@@ -1426,7 +1426,7 @@ Feature: Manage blocks in post content
       Success: Post {POST_ID} contains block 'core/separator'.
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Insert block into empty post
     Given a WP install
     When I run `wp post create --post_title="Empty" --post_content="" --porcelain`
@@ -1444,7 +1444,7 @@ Feature: Manage blocks in post content
       1
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove with out of bounds index
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -1457,7 +1457,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove with a non-numeric index does not remove any block
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph -->" --porcelain`
@@ -1490,7 +1490,7 @@ Feature: Manage blocks in post content
       2
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove with a repeated index removes the block once
     Given a WP install
     When I run `wp post create --post_title="Four Blocks" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Fourth</p><!-- /wp:paragraph -->" --porcelain`
@@ -1520,7 +1520,7 @@ Feature: Manage blocks in post content
       Fourth
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove with a repeated index when blocks are separated by blank lines
     Given a WP install
     And a content.txt file:
@@ -1556,7 +1556,7 @@ Feature: Manage blocks in post content
       3
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove with a repeated index at the end of the post
     Given a WP install
     When I run `wp post create --post_title="Four Blocks" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Fourth</p><!-- /wp:paragraph -->" --porcelain`
@@ -1586,7 +1586,7 @@ Feature: Manage blocks in post content
       2
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove with negative index
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -1599,7 +1599,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove container block removes children
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:group --><!-- wp:paragraph --><p>Nested</p><!-- /wp:paragraph --><!-- /wp:group -->" --porcelain`
@@ -1617,7 +1617,7 @@ Feature: Manage blocks in post content
       0
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove block by index
     Given a WP install
     When I run `wp post create --post_title="Three Blocks" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph -->" --porcelain`
@@ -1644,7 +1644,7 @@ Feature: Manage blocks in post content
       Second
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Remove multiple blocks by indices
     Given a WP install
     When I run `wp post create --post_title="Three Blocks" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph -->" --porcelain`
@@ -1671,7 +1671,7 @@ Feature: Manage blocks in post content
       Third
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Replace block preserves content
     Given a WP install
     And a block-content.txt file:
@@ -1713,7 +1713,7 @@ Feature: Manage blocks in post content
       "innerBlocks"
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Update both attrs and content
     Given a WP install
     And a block-content.txt file:
@@ -1741,7 +1741,7 @@ Feature: Manage blocks in post content
       New Title
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Move in single block post
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>Only</p><!-- /wp:paragraph -->" --porcelain`
@@ -1782,7 +1782,7 @@ Feature: Manage blocks in post content
       "blocks":
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Import at specific numeric position
     Given a WP install
     And a blocks-import-pos.json file:
@@ -1801,7 +1801,7 @@ Feature: Manage blocks in post content
     When I run `wp post block render {POST_ID}`
     Then STDOUT should match /First.*Middle.*Last/s
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Clone block to specific numeric position
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third</p><!-- /wp:paragraph -->" --porcelain`
@@ -1817,7 +1817,7 @@ Feature: Manage blocks in post content
     When I run `wp post block render {POST_ID}`
     Then STDOUT should match /First.*Second.*First.*Third/s
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Clone nested block preserves children
     Given a WP install
     And a block-content.txt file:
@@ -1930,7 +1930,7 @@ Feature: Manage blocks in post content
       <p>Content</p>
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Insert with invalid attrs JSON
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="" --porcelain`
@@ -1943,7 +1943,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Replace with invalid attrs JSON
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->" --porcelain`
@@ -1956,7 +1956,7 @@ Feature: Manage blocks in post content
       """
     And the return code should be 1
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Move with negative indices
     Given a WP install
     When I run `wp post create --post_title="Test" --post_content="<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph -->" --porcelain`
@@ -1993,7 +1993,7 @@ Feature: Manage blocks in post content
       blockName: core/paragraph
       """
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Import empty blocks array
     Given a WP install
     And a empty-blocks.json file:
