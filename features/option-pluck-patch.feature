@@ -168,6 +168,30 @@ Feature: Option commands have pluck and patch.
       }
       """
 
+    When I run `echo 0 | wp option patch update option_name foo bar`
+    Then STDOUT should be:
+      """
+      Success: Updated 'option_name' option.
+      """
+
+    When I run `wp option pluck option_name foo bar`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+    When I run `echo 0 | wp option patch update option_name bar`
+    Then STDOUT should be:
+      """
+      Success: Updated 'option_name' option.
+      """
+
+    When I run `wp option pluck option_name bar`
+    Then STDOUT should be:
+      """
+      0
+      """
+
   @patch @patch-update @patch-fail
   Scenario: Attempting to update a nested value fails if a parent's key does not exist.
     Given a WP install

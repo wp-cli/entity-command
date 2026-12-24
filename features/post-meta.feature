@@ -396,6 +396,18 @@ Feature: Manage post custom fields
       }
       """
 
+    When I run `echo 0 | wp post meta patch update 1 meta-key foo bar`
+    Then STDOUT should be:
+      """
+      Success: Updated custom field 'meta-key'.
+      """
+
+    When I run `wp post meta pluck 1 meta-key foo bar`
+    Then STDOUT should be:
+      """
+      0
+      """
+
   @patch @patch-update @patch-fail
   Scenario: Attempting to update a nested value fails if a parent's key does not exist.
     Given a WP install
