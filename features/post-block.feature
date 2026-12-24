@@ -2049,10 +2049,10 @@ Feature: Manage blocks in post content
       """
 
   # ============================================================================
-  # Phase 3: STDIN Import Test (requires wp-cli-tests update)
+  # Phase 3: STDIN Import Test
   # ============================================================================
 
-  @require-wp-5.0 @broken
+  @require-wp-5.0
   Scenario: Import blocks from STDIN
     Given a WP install
     And a blocks-stdin.json file:
@@ -2062,7 +2062,7 @@ Feature: Manage blocks in post content
     When I run `wp post create --post_title="STDIN Test" --post_content="" --porcelain`
     Then save STDOUT as {POST_ID}
 
-    When I run `wp post block import {POST_ID}` with STDIN from 'blocks-stdin.json'
+    When I run `wp post block import {POST_ID} < blocks-stdin.json`
     Then STDOUT should contain:
       """
       Success: Imported 1 block into post {POST_ID}.

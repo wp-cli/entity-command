@@ -1329,7 +1329,12 @@ class Post_Command extends CommandWithDBObject {
 				WP_CLI::error( 'The parameter `post_content` reads from STDIN.' );
 			}
 
-			$post_data['post_content'] = (string) file_get_contents( 'php://stdin' );
+			$post_content = file_get_contents( 'php://stdin' );
+			if ( false === $post_content || '' === $post_content ) {
+				WP_CLI::error( 'The parameter `post_content` reads from STDIN.' );
+			}
+
+			$post_data['post_content'] = $post_content;
 		}
 
 		// Get the total number of posts.
