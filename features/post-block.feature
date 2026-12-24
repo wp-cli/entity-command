@@ -2052,7 +2052,7 @@ Feature: Manage blocks in post content
   # Phase 3: STDIN Import Test
   # ============================================================================
 
-  @require-wp-5.0
+  @require-wp-5.3.1
   Scenario: Import blocks from STDIN
     Given a WP install
     And a blocks-stdin.json file:

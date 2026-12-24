@@ -20,6 +20,14 @@ Feature: Generate new WordPress posts
       """
     And the return code should be 1
 
+    Given I run `php -r "file_put_contents( 'empty.txt', '' );"`
+    When I try `wp post generate --count=1 --post_content < empty.txt`
+    Then STDERR should contain:
+      """
+      Error: The parameter `post_content` reads from STDIN.
+      """
+    And the return code should be 1
+
   Scenario: Generating posts by a specific author
 
     When I run `wp user create dummyuser dummy@example.com --porcelain`
