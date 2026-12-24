@@ -438,7 +438,7 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 			$stdin_value = Utils\has_stdin()
 				? trim( WP_CLI::get_value_from_arg_or_stdin( $args, -1 ) )
 				: null;
-			$patch_value = ! empty( $stdin_value )
+			$patch_value = null !== $stdin_value && '' !== $stdin_value
 				? WP_CLI::read_value( $stdin_value, $assoc_args )
 				: WP_CLI::read_value( array_pop( $key_path ), $assoc_args );
 		}

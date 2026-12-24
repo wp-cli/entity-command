@@ -154,6 +154,18 @@ Feature: Site option commands have pluck and patch.
       }
       """
 
+    When I run `echo 0 | wp site option patch update option_name foo bar`
+    Then STDOUT should be:
+      """
+      Success: Updated 'option_name' site option.
+      """
+
+    When I run `wp site option pluck option_name foo bar`
+    Then STDOUT should be:
+      """
+      0
+      """
+
   @patch @patch-update @patch-fail
   Scenario: Attempting to update a nested value fails if a parent's key does not exist.
     Given a WP multisite install
