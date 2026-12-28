@@ -196,6 +196,58 @@ Feature: Manage WordPress menu items
       | custom | First  | 1        | https://first.com  |
       | custom | Third  | 2        | https://third.com  |
 
+  Scenario: Only items of the same menu are reordered when its term ID and term taxonomy ID differ
+    Given an orphaned-term.php file:
+      """
+      <?php
+      global $wpdb;
+      $wpdb->insert( $wpdb->terms, [ 'name' => 'Orphaned', 'slug' => 'orphaned' ] );
+      """
+    And I run `wp eval-file orphaned-term.php`
+    And I run `wp menu create "Sidebar Menu"`
+
+    # The term taxonomy ID of this category is the term ID of the menu.
+    When I run `wp term create category Unrelated --porcelain`
+    Then save STDOUT as {TERM_ID}
+
+    When I run `wp post create --post_title=Unrelated --post_status=publish --post_category={TERM_ID} --menu_order=5 --porcelain`
+    Then save STDOUT as {POST_ID}
+
+    When I run `wp menu item add-custom sidebar-menu First https://first.com --position=1 --porcelain`
+    Then save STDOUT as {ITEM_ID_1}
+
+    When I run `wp menu item add-custom sidebar-menu Second https://second.com --position=2 --porcelain`
+    Then save STDOUT as {ITEM_ID_2}
+
+    When I run `wp menu item add-custom sidebar-menu Third https://third.com --position=1 --porcelain`
+    Then save STDOUT as {ITEM_ID_3}
+
+    When I run `wp post get {POST_ID} --field=menu_order`
+    Then STDOUT should be:
+      """
+      5
+      """
+
+    When I run `wp post list --post_type=nav_menu_item --fields=ID,menu_order`
+    Then STDOUT should be a table containing rows:
+      | ID          | menu_order |
+      | {ITEM_ID_3} | 1          |
+      | {ITEM_ID_1} | 2          |
+      | {ITEM_ID_2} | 3          |
+
+    When I run `wp menu item delete {ITEM_ID_3}`
+    And I run `wp post list --post_type=nav_menu_item --fields=ID,menu_order`
+    Then STDOUT should be a table containing rows:
+      | ID          | menu_order |
+      | {ITEM_ID_1} | 1          |
+      | {ITEM_ID_2} | 2          |
+
+    When I run `wp post get {POST_ID} --field=menu_order`
+    Then STDOUT should be:
+      """
+      5
+      """
+
   Scenario: Menu order is recalculated on update
     When I run `wp menu create "Sidebar Menu"`
     Then STDOUT should not be empty
