@@ -408,3 +408,25 @@ Feature: Option commands have pluck and patch.
       """
       Success: Updated 'option_name' option.
       """
+
+  @patch
+  Scenario: A value with a closure added by a filter can still be patched without changes
+    Given a WP install
+    And a wp-content/mu-plugins/closure.php file:
+      """
+      <?php
+      add_filter(
+        'option_option_name',
+        function ( $value ) {
+          $value['callback'] = function () {};
+          return $value;
+        }
+      );
+      """
+    And I run `wp option add option_name '{"color":"red"}' --format=json`
+
+    When I run `wp option patch update option_name color red`
+    Then STDOUT should be:
+      """
+      Success: Value passed for 'option_name' option is unchanged.
+      """
