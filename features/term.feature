@@ -132,6 +132,25 @@ Feature: Manage WordPress terms
       My Test Category
       """
 
+  Scenario: Filter terms by term_id when the term is not in the first taxonomy
+    When I run `wp term create category "My Test Category" --porcelain`
+    Then save STDOUT as {TERM_ID}
+
+    When I run `wp term list post_tag category --term_id={TERM_ID} --field=name`
+    Then STDOUT should be:
+      """
+      My Test Category
+      """
+
+    When I run `wp term list post_tag --term_id={TERM_ID} --format=count`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+    When I run `wp term list category --term_id=99999 --format=ids`
+    Then STDOUT should be empty
+
   Scenario: Fetch term url
     When I run `wp term create category "First Category" --porcelain`
     Then save STDOUT as {TERM_ID}
