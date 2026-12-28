@@ -651,10 +651,16 @@ class Comment_Command extends CommandWithDBObject {
 	 * : One or more IDs of comments to delete.
 	 *
 	 * [--all]
-	 * : If set, all comments will be deleted. This command might be slow on a site with lots of comments.
+	 * : If set, all comments will be deleted. Without `--force`, comments
+	 * already in the trash are left alone (spam comments are still permanently
+	 * deleted by WordPress). Block editor notes (comments of type `note`) are
+	 * not included. This command might be slow on a site with lots of comments.
 	 *
 	 * [--force]
 	 * : Skip the trash bin.
+	 *
+	 * [--yes]
+	 * : Answer yes to the confirmation message when using `--all`.
 	 *
 	 * ## EXAMPLES
 	 *
@@ -667,64 +673,78 @@ class Comment_Command extends CommandWithDBObject {
 	 *     Success: Deleted comment 1337.
 	 *     Success: Deleted comment 2341.
 	 *
-	 *     # Delete all comments.
-	 *     $ wp comment delete --all --force
+	 *     # Move all comments to trash (leaving already trashed comments alone).
+	 *     $ wp comment delete --all --yes
+	 *     Success: Trashed comment 1337.
+	 *     Success: Trashed comment 2341.
+	 *     Success: Trashed 2 comments.
+	 *
+	 *     # Permanently delete all comments, including spam and trashed comments.
+	 *     $ wp comment delete --all --force --yes
 	 *     Success: Deleted comment 1337.
 	 *     Success: Deleted comment 2341.
 	 *     Success: Deleted 2 comments.
 	 */
 	public function delete( $args, $assoc_args ) {
-		$all = (bool) Utils\get_flag_value( $assoc_args, 'all', false );
+		$all   = (bool) Utils\get_flag_value( $assoc_args, 'all', false );
+		$force = (bool) Utils\get_flag_value( $assoc_args, 'force', false );
 
-		// Check if comment IDs or --all is passed.
-		$args = $this->check_optional_args_and_all( $args, $all, 'delete' );
-		if ( ! $args ) {
-			return;
-		}
-
-		$status = 0;
-
-		$defer_comment_counting = wp_defer_comment_counting();
-		if ( $all ) {
-			wp_defer_comment_counting( true );
-		}
-
-		$total                = count( $args );
-		$successfully_deleted = 0;
-
-		$force = (bool) Utils\get_flag_value( $assoc_args, 'force' );
-
-		foreach ( $args as $comment_id ) {
-
-			$comment_status = wp_get_comment_status( $comment_id );
-			$result         = wp_delete_comment( $comment_id, $force );
-
-			if ( ! $result ) {
-				$response = [ 'error', "Failed deleting comment {$comment_id}." ];
-				$status   = $this->success_or_failure( $response );
-				// Keep status as 1 (error) if any deletion fails
-			} else {
-				$verb     = ( $force || 'trash' === $comment_status ) ? 'Deleted' : 'Trashed';
-				$response = [ 'success', "{$verb} comment {$comment_id}." ];
-				$this->success_or_failure( $response );
-				++$successfully_deleted;
-			}
+		if ( $all && ! empty( $args ) ) {
+			WP_CLI::error( 'Cannot specify both comment IDs and --all.' );
 		}
 
 		if ( $all ) {
-			wp_defer_comment_counting( $defer_comment_counting );
-		}
+			$args = $this->get_all_comment_ids( $force );
 
-		if ( 0 === $status ) {
-			if ( $total > 1 ) {
-				WP_CLI::success( "Deleted {$successfully_deleted} comments." );
+			if ( empty( $args ) ) {
+				WP_CLI::success( 'No comments deleted.' );
+				return;
 			}
-		} else {
-			$error_count = $total - $successfully_deleted;
-			WP_CLI::error( "Failed deleting {$error_count} comments." );
+
+			$total  = count( $args );
+			$action = ( $force || ! EMPTY_TRASH_DAYS ) ? 'permanently delete' : 'delete';
+			WP_CLI::confirm(
+				sprintf(
+					'Are you sure you want to %s %d %s?',
+					$action,
+					$total,
+					Utils\pluralize( 'comment', $total )
+				),
+				$assoc_args
+			);
+		} elseif ( empty( $args ) ) {
+			WP_CLI::error( 'Please specify one or more comment IDs, or use --all.' );
 		}
 
-		exit( $status );
+		$trashed = 0;
+		$deleted = 0;
+		$failed  = 0;
+
+		parent::_delete(
+			$args,
+			$assoc_args,
+			static function ( $comment_id ) use ( $force, &$trashed, &$deleted, &$failed ) {
+				$comment_status = wp_get_comment_status( $comment_id );
+				$result         = wp_delete_comment( $comment_id, $force );
+
+				if ( ! $result ) {
+					++$failed;
+					return [ 'error', "Failed deleting comment {$comment_id}." ];
+				}
+
+				$is_deleted = $force || ! EMPTY_TRASH_DAYS || in_array( $comment_status, [ 'trash', 'spam' ], true );
+				if ( $is_deleted ) {
+					++$deleted;
+					return [ 'success', "Deleted comment {$comment_id}." ];
+				}
+
+				++$trashed;
+				return [ 'success', "Trashed comment {$comment_id}." ];
+			},
+			$all ? function () use ( &$trashed, &$deleted, &$failed ) {
+				$this->report_delete_all_summary( $trashed, $deleted, $failed );
+			} : null
+		);
 	}
 
 	private function call( $args, $status, $success, $failure ) {
@@ -1010,45 +1030,46 @@ class Comment_Command extends CommandWithDBObject {
 	}
 
 	/**
-	 * If have optional args ([<id>...]) and an all option, then check have something to do.
+	 * Reports the summary for `wp comment delete --all`.
 	 *
-	 * @param array  $args Passed-in arguments.
-	 * @param bool   $all All flag.
-	 * @param string $verb Optional. Verb to use. Defaults to 'delete'.
-	 * @return array Same as $args if not all, otherwise all comment IDs.
+	 * @param int $trashed Number of comments moved to the trash.
+	 * @param int $deleted Number of comments permanently deleted.
+	 * @param int $failed  Number of comments that failed to delete.
+	 * @return void
 	 */
-	private function check_optional_args_and_all( $args, $all, $verb = 'delete' ) {
-		if ( $all ) {
-			$args = $this->get_all_comment_ids();
+	private function report_delete_all_summary( int $trashed, int $deleted, int $failed ): void {
+		$parts = [];
+		if ( $trashed > 0 ) {
+			$parts[] = sprintf( 'trashed %d %s', $trashed, Utils\pluralize( 'comment', $trashed ) );
+		}
+		if ( $deleted > 0 ) {
+			$parts[] = sprintf( 'deleted %d %s', $deleted, Utils\pluralize( 'comment', $deleted ) );
 		}
 
-		if ( empty( $args ) ) {
-			if ( ! $all ) {
-				WP_CLI::error( 'Please specify one or more comment IDs, or use --all.' );
-			}
-
-			$past_tense_verb = Utils\past_tense_verb( $verb );
-			WP_CLI::success( "No comments {$past_tense_verb}." );
+		if ( $failed > 0 ) {
+			$parts[] = sprintf( 'failed deleting %d %s', $failed, Utils\pluralize( 'comment', $failed ) );
+			WP_CLI::error( ucfirst( implode( ', ', $parts ) ) . '.', false );
+		} elseif ( ! empty( $parts ) ) {
+			WP_CLI::success( ucfirst( implode( ' and ', $parts ) ) . '.' );
 		}
-
-		return $args;
 	}
 
 	/**
 	 * Gets all available comment IDs.
 	 *
+	 * @param bool $include_trashed Whether to include comments in the trash.
 	 * @return list<int<0, max>>
 	 */
-	private function get_all_comment_ids(): array {
+	private function get_all_comment_ids( $include_trashed = false ): array {
 		$query = new WP_Comment_Query();
 
 		/** @var list<int<0, max>> $comments */
 		$comments = $query->query(
-			array(
+			[
 				'fields' => 'ids',
-				'number' => 0, // Get all comments
-				'status' => 'any', // Include spam and trashed comments.
-			)
+				'number' => 0, // Get all comments.
+				'status' => $include_trashed ? 'any' : [ 'all', 'spam' ],
+			]
 		);
 
 		return $comments;
