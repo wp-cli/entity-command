@@ -1,7 +1,7 @@
 Feature: Manage user custom fields
 
   # SQLite requires WordPress 6.0+.
-  @less-than-php-8.0 @require-mysql
+  @less-than-php-8.0 @require-mysql @require-wp-stable
   Scenario: User application passwords are disabled for WordPress lower than 5.6
     Given a WP install
     And these installed and active themes:
@@ -409,4 +409,31 @@ Feature: Manage user custom fields
     Then STDOUT should be:
       """
       myapp
+      """
+
+  @require-wp-5.6
+  Scenario: Backslashes in application password names are preserved
+    Given a WP install
+
+    When I run `wp user application-password create 1 'My\App\Test' --porcelain`
+    Then STDOUT should not be empty
+
+    When I run `wp user application-password list 1 --field=name`
+    Then STDOUT should be:
+      """
+      My\App\Test
+      """
+
+    When I run `wp user application-password list 1 --field=uuid`
+    And save STDOUT as {UUID}
+    And I run `wp user application-password update 1 {UUID} --name='New\App'`
+    Then STDOUT should contain:
+      """
+      Success: Updated application password.
+      """
+
+    When I run `wp user application-password get 1 {UUID} --field=name`
+    Then STDOUT should be:
+      """
+      New\App
       """

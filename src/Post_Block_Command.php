@@ -388,10 +388,10 @@ class Post_Block_Command extends WP_CLI_Command {
 		// Recalculate index map after removal.
 		$new_filtered  = [];
 		$new_index_map = [];
-		foreach ( $blocks as $idx => $block ) {
-			if ( ! empty( $block['blockName'] ) ) {
+		foreach ( $blocks as $idx => $current_block ) {
+			if ( ! empty( $current_block['blockName'] ) ) {
 				$new_index_map[ count( $new_filtered ) ] = (int) $idx;
-				$new_filtered[]                          = $block;
+				$new_filtered[]                          = $current_block;
 			}
 		}
 
@@ -400,7 +400,7 @@ class Post_Block_Command extends WP_CLI_Command {
 			// Insert at end.
 			$insert_pos = count( $blocks );
 		} else {
-			$insert_pos = (int) $new_index_map[ $to_index ];
+			$insert_pos = $new_index_map[ $to_index ];
 		}
 
 		// Insert at new position.
@@ -1544,7 +1544,24 @@ class Post_Block_Command extends WP_CLI_Command {
 		$removed_count = 0;
 
 		if ( null !== $indices ) {
-			$index_array = array_map( 'intval', explode( ',', $indices ) );
+			$index_array = array_map( 'trim', explode( ',', (string) $indices ) );
+
+			// Reject anything that is not a whole number instead of letting it become 0.
+			$invalid = array_filter(
+				$index_array,
+				static function ( $idx ) {
+					return ! ctype_digit( $idx );
+				}
+			);
+			if ( ! empty( $invalid ) ) {
+				$first_invalid = reset( $invalid );
+				if ( '' === $first_invalid ) {
+					WP_CLI::error( 'Empty index in --index. Indices must be whole numbers, separated by commas.' );
+				}
+				WP_CLI::error( "Invalid index: {$first_invalid}. Indices must be whole numbers, separated by commas." );
+			}
+
+			$index_array = array_unique( array_map( 'intval', $index_array ) );
 
 			// Validate all indices first.
 			foreach ( $index_array as $idx ) {

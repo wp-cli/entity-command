@@ -170,7 +170,7 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 		$value = $this->get_metadata( $object_id, $meta_key, $single );
 
 		if ( '' === $value ) {
-			die( 1 );
+			WP_CLI::halt( 1 );
 		}
 
 		WP_CLI::print_value( $value, $assoc_args );
@@ -210,12 +210,12 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 
 		if ( Utils\get_flag_value( $assoc_args, 'all' ) ) {
 			$errors = false;
-			foreach ( $this->get_metadata( $object_id ) as $meta_key => $values ) {
-				$success = $this->delete_metadata( $object_id, $meta_key );
+			foreach ( $this->get_metadata( $object_id ) as $key => $values ) {
+				$success = $this->delete_metadata( $object_id, $key );
 				if ( $success ) {
-					WP_CLI::log( "Deleted '{$meta_key}' custom field." );
+					WP_CLI::log( "Deleted '{$key}' custom field." );
 				} else {
-					WP_CLI::warning( "Failed to delete '{$meta_key}' custom field." );
+					WP_CLI::warning( "Failed to delete '{$key}' custom field." );
 					$errors = true;
 				}
 			}
@@ -378,7 +378,7 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 		try {
 			$value = $traverser->get( $key_path );
 		} catch ( Exception $exception ) {
-			die( 1 );
+			WP_CLI::halt( 1 );
 		}
 
 		WP_CLI::print_value( $value, $assoc_args );
@@ -438,7 +438,7 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 			$stdin_value = Utils\has_stdin()
 				? trim( WP_CLI::get_value_from_arg_or_stdin( $args, -1 ) )
 				: null;
-			$patch_value = ! empty( $stdin_value )
+			$patch_value = null !== $stdin_value && '' !== $stdin_value
 				? WP_CLI::read_value( $stdin_value, $assoc_args )
 				: WP_CLI::read_value( array_pop( $key_path ), $assoc_args );
 		}
@@ -551,6 +551,11 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 	 * @return bool True on successful delete, false on failure.
 	 */
 	protected function delete_metadata( $object_id, $meta_key, $meta_value = '' ) {
+		/**
+		 * Object IDs are validated by check_object_id().
+		 *
+		 * @var non-negative-int $object_id
+		 */
 		return delete_metadata( $this->meta_type, $object_id, $meta_key, $meta_value, false );
 	}
 

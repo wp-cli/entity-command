@@ -7,7 +7,7 @@
 
 namespace WP_CLI\Entity\Tests\Compat;
 
-use PHPUnit\Framework\TestCase;
+use WP_CLI\Tests\TestCase;
 use WP_Block_Processor;
 use WP_HTML_Span;
 
@@ -148,6 +148,7 @@ class WP_Block_ProcessorTest extends TestCase {
 		$processor->next_block();
 		$block = $processor->extract_full_block_and_advance();
 
+		$this->assertNotNull( $block );
 		$this->assertSame( 'core/group', $block['blockName'] );
 		$this->assertCount( 1, $block['innerBlocks'] );
 		$this->assertSame( 'core/paragraph', $block['innerBlocks'][0]['blockName'] );
@@ -458,6 +459,7 @@ class WP_Block_ProcessorTest extends TestCase {
 
 		$block = $processor->extract_full_block_and_advance();
 
+		$this->assertNotNull( $block );
 		$this->assertArrayHasKey( 'blockName', $block );
 		$this->assertArrayHasKey( 'attrs', $block );
 		$this->assertArrayHasKey( 'innerBlocks', $block );
@@ -481,6 +483,7 @@ class WP_Block_ProcessorTest extends TestCase {
 
 		$block = $processor->extract_full_block_and_advance();
 
+		$this->assertNotNull( $block );
 		$this->assertSame( 'core/group', $block['blockName'] );
 		$this->assertCount( 1, $block['innerBlocks'] );
 		$this->assertSame( 'core/paragraph', $block['innerBlocks'][0]['blockName'] );
@@ -497,8 +500,9 @@ class WP_Block_ProcessorTest extends TestCase {
 
 		$attrs = $processor->allocate_and_return_parsed_attributes();
 
+		$this->assertIsArray( $attrs );
 		$this->assertSame( [ 1, 2, 3 ], $attrs['ids'] );
-		$this->assertSame( true, $attrs['nested']['deep']['value'] );
+		$this->assertTrue( $attrs['nested']['deep']['value'] );
 	}
 
 	/**
@@ -528,7 +532,9 @@ class WP_Block_ProcessorTest extends TestCase {
 		$blocks    = [];
 
 		while ( $processor->next_block() ) {
-			$blocks[] = $processor->extract_full_block_and_advance();
+			$block = $processor->extract_full_block_and_advance();
+			$this->assertNotNull( $block );
+			$blocks[] = $block;
 		}
 
 		$this->assertCount( 3, $blocks );
@@ -569,6 +575,7 @@ class WP_Block_ProcessorTest extends TestCase {
 
 		$attrs = $processor->allocate_and_return_parsed_attributes();
 
+		$this->assertIsArray( $attrs );
 		$this->assertSame( 123, $attrs['id'] );
 		$this->assertSame( 'large', $attrs['sizeSlug'] );
 		$this->assertSame( 'media', $attrs['linkDestination'] );
@@ -586,6 +593,7 @@ class WP_Block_ProcessorTest extends TestCase {
 
 		$attrs = $processor->allocate_and_return_parsed_attributes();
 
+		$this->assertIsArray( $attrs );
 		$this->assertSame( '日本語テスト', $attrs['text'] );
 	}
 
@@ -603,6 +611,7 @@ class WP_Block_ProcessorTest extends TestCase {
 
 		$span = $processor->get_span();
 
+		$this->assertNotNull( $span );
 		$this->assertSame( strlen( $prefix ), $span->start );
 	}
 

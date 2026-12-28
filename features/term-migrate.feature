@@ -1,6 +1,5 @@
 Feature: Migrate term custom fields
 
-  @require-wp-4.4
   Scenario: Migrate an existing term by slug
     Given a WP install
 
@@ -23,7 +22,6 @@ Feature: Migrate term custom fields
       Success: Migrated the term 'apple' from taxonomy 'category' to taxonomy 'post_tag' for 1 post.
       """
 
-  @require-wp-4.4
   Scenario: Migrate an existing term by ID
     Given a WP install
 
@@ -47,7 +45,6 @@ Feature: Migrate term custom fields
       Success: Migrated the term '{TERM_ID}' from taxonomy 'category' to taxonomy 'post_tag' for 1 post.
       """
 
-  @require-wp-4.4
   Scenario: Migrate a term in multiple posts
     Given a WP install
 
@@ -78,7 +75,6 @@ Feature: Migrate term custom fields
       Success: Migrated the term 'orange' from taxonomy 'category' to taxonomy 'post_tag' for 2 posts.
       """
 
-  @require-wp-4.4
   Scenario: Try to migrate a term that does not exist
     Given a WP install
 
@@ -88,7 +84,6 @@ Feature: Migrate term custom fields
       Error: Taxonomy term 'peach' for taxonomy 'category' doesn't exist.
       """
 
-  @require-wp-4.4
   Scenario: Migrate a term when posts have been migrated to a different post type that supports the destination taxonomy
     Given a WP install
     And a wp-content/mu-plugins/test-migrate.php file:
@@ -126,7 +121,6 @@ Feature: Migrate term custom fields
       Success: Migrated the term 'grape' from taxonomy 'category' to taxonomy 'topic' for 1 post.
       """
 
-  @require-wp-4.4
   Scenario: Migrate a term warns when post type is not registered with destination taxonomy
     Given a WP install
 

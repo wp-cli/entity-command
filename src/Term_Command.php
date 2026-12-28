@@ -213,6 +213,9 @@ class Term_Command extends WP_CLI_Command {
 	 *     # Create a new category "Apple" with a description.
 	 *     $ wp term create category Apple --description="A type of fruit"
 	 *     Success: Created category 199.
+	 *
+	 * @param array{0: string, 1: string} $args Positional arguments.
+	 * @param array{slug?: string, description?: string, parent?: int<0, max>, porcelain?: bool} $assoc_args Associative arguments.
 	 */
 	public function create( $args, $assoc_args ) {
 
@@ -366,6 +369,9 @@ class Term_Command extends WP_CLI_Command {
 	 *     # Change category with slug apple to use the name "Apple"
 	 *     $ wp term update category apple --by=slug --name=Apple
 	 *     Success: Term updated.
+	 *
+	 * @param array{0: string, 1: string} $args Positional arguments.
+	 * @param array{name?: string, slug?: string, description?: string, parent?: int<0, max>, by?: string} $assoc_args Associative arguments.
 	 */
 	public function update( $args, $assoc_args ) {
 
@@ -384,6 +390,12 @@ class Term_Command extends WP_CLI_Command {
 				unset( $assoc_args[ $key ] );
 			}
 		}
+
+		/**
+		 * Null values were removed above.
+		 *
+		 * @var array{name?: string, slug?: string, description?: string, parent?: int<0, max>, by?: string} $assoc_args
+		 */
 
 		$assoc_args = wp_slash( $assoc_args );
 

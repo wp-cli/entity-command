@@ -634,11 +634,12 @@ class Menu_Item_Command extends WP_CLI_Command {
 		}
 
 		$menu_item_args['menu-item-type'] = $type;
+		$menu_item_position               = $menu_item_args['menu-item-position'] ?? 0;
 		$pending_menu_order_updates       = [];
 
 		// Reorder other menu items when the position changes on update.
 		if ( 'update' === $method ) {
-			$new_position = (int) $menu_item_args['menu-item-position'];
+			$new_position = (int) $menu_item_position;
 			if ( $new_position > 0 ) {
 				// Fetch all menu items sorted by their raw menu_order to determine
 				// normalized (1-indexed) ranks, since wp_get_nav_menu_items(ARRAY_A)
@@ -730,8 +731,8 @@ class Menu_Item_Command extends WP_CLI_Command {
 				}
 			}
 
-			if ( ( 'add' === $method ) && $menu_item_args['menu-item-position'] ) {
-				$this->reorder_menu_items( $menu->term_id, $menu_item_args['menu-item-position'], +1, $result );
+			if ( ( 'add' === $method ) && $menu_item_position ) {
+				$this->reorder_menu_items( $menu->term_id, $menu_item_position, +1, $result );
 			}
 
 			/**

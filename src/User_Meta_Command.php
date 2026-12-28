@@ -142,7 +142,7 @@ class User_Meta_Command extends CommandWithMeta {
 	 *     3
 	 *
 	 * @param array{0: string, 1: string} $args Positional arguments.
-	 * @param array{format: 'table'|'csv'|'json'|'yaml'} $assoc_args Associative arguments.
+	 * @param array{single?: bool, format: 'table'|'csv'|'json'|'yaml'} $assoc_args Associative arguments.
 	 */
 	public function get( $args, $assoc_args ) {
 		$args = $this->replace_login_with_user_id( $args );
@@ -326,6 +326,11 @@ class User_Meta_Command extends CommandWithMeta {
 	 * @return bool True on successful delete, false on failure.
 	 */
 	protected function delete_metadata( $object_id, $meta_key, $meta_value = '' ) {
+		/**
+		 * Object IDs are validated by check_object_id().
+		 *
+		 * @var positive-int $object_id
+		 */
 		return delete_user_meta( $object_id, $meta_key, $meta_value );
 	}
 

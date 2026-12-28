@@ -487,7 +487,6 @@ Feature: Manage WordPress posts
       var isEmailValid = /^\S+@\S+.\S+$/.test(email);
       """
 
-  @require-wp-4.4
   Scenario: Creating/updating posts with meta keys
     When I run `wp post create --post_title='Test Post' --post_content='Test post content' --meta_input='{"key1":"value1","key2":"value2"}' --porcelain`
     Then STDOUT should be a number
@@ -737,8 +736,16 @@ Feature: Manage WordPress posts
     When I run `wp post meta add {TIMED_ID} color blue`
     Then STDOUT should not be empty
 
-    When I run `wp post create --post_title='Locked' --post_status=publish --post_password=secret --porcelain`
+    When I run `wp post create --post_title='Locked' --post_status=publish --post_password=secret --post_date='2021-02-03 10:20:30' --porcelain`
     Then STDOUT should be a number
+
+    # The other posts get fixed dates too, so that the current time cannot
+    # match the time of day filters below by chance.
+    When I run `wp post update 1 --post_date='2019-01-01 12:00:00'`
+    Then STDOUT should contain:
+      """
+      Success: Updated post 1.
+      """
 
     # Time of day, alongside the year/month/day filters already documented.
     # Two units at once exercises the combined path; all three of hour, minute
@@ -1253,3 +1260,12 @@ Feature: Manage WordPress posts
       """
       Warning: Field not found in any item: missing_meta.
       """
+
+    When I run `wp post list --post__in={SECOND} --field=batch_meta`
+    Then STDOUT should be:
+      """
+      second-value
+      """
+
+    When I run `wp post list --post__in={SECOND} --field=url`
+    Then STDOUT should match /^https?:\/\/example\.com\/\?p={SECOND}$/

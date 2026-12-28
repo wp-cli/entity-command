@@ -7,7 +7,7 @@
 
 namespace WP_CLI\Entity\Tests;
 
-use PHPUnit\Framework\TestCase;
+use WP_CLI\Tests\TestCase;
 use WP_CLI\Entity\Block_Processor_Helper;
 
 /**
@@ -28,8 +28,8 @@ class Block_Processor_HelperTest extends TestCase {
 	/**
 	 * Set up test fixtures.
 	 */
-	protected function setUp(): void {
-		parent::setUp();
+	protected function set_up() {
+		parent::set_up();
 
 		// Create sample content with multiple blocks.
 		$this->sample_content = implode(

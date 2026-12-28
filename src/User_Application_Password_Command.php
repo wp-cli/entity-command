@@ -353,7 +353,7 @@ final class User_Application_Password_Command {
 			'app_id' => $app_id,
 		];
 
-		$result = WP_Application_Passwords::create_new_application_password( (int) $user_id, $arguments );
+		$result = WP_Application_Passwords::create_new_application_password( (int) $user_id, wp_slash( $arguments ) );
 
 		if ( $result instanceof WP_Error ) {
 			WP_CLI::error( $result );
@@ -388,8 +388,8 @@ final class User_Application_Password_Command {
 	 *     $ wp user application-password update 123 6633824d-c1d7-4f79-9dd5-4586f734d69e --name=newappname
 	 *     Success: Updated application password.
 	 *
-	 * @param array $args       Indexed array of positional arguments.
-	 * @param array $assoc_args Associative array of associative arguments.
+	 * @param array                $args       Indexed array of positional arguments.
+	 * @param array{name?: string} $assoc_args Associative array of associative arguments.
 	 * @throws ExitException If the application password could not be created.
 	 */
 	public function update( $args, $assoc_args ) {
@@ -397,7 +397,7 @@ final class User_Application_Password_Command {
 
 		list( $user_id, $uuid ) = $args;
 
-		$result = WP_Application_Passwords::update_application_password( $user_id, $uuid, $assoc_args );
+		$result = WP_Application_Passwords::update_application_password( $user_id, $uuid, wp_slash( $assoc_args ) );
 
 		if ( $result instanceof WP_Error ) {
 			WP_CLI::error( $result );

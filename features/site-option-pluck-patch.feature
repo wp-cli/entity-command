@@ -62,6 +62,12 @@ Feature: Site option commands have pluck and patch.
     Then STDOUT should be empty
     And the return code should be 1
 
+    When I run `wp eval '$r = WP_CLI::runcommand( "site option pluck option_name foo", [ "launch" => false, "exit_error" => false, "return" => "all" ] ); echo $r->return_code . ":continued";'`
+    Then STDOUT should be:
+      """
+      1:continued
+      """
+
   @pluck @pluck-fail
   Scenario: Attempting to pluck from a primitive value fails.
     Given a WP multisite install
@@ -70,6 +76,12 @@ Feature: Site option commands have pluck and patch.
     When I try `wp site option pluck option_name foo`
     Then STDOUT should be empty
     And the return code should be 1
+
+    When I run `wp eval '$r = WP_CLI::runcommand( "site option pluck option_name foo", [ "launch" => false, "exit_error" => false, "return" => "all" ] ); echo $r->return_code . ":continued";'`
+    Then STDOUT should be:
+      """
+      1:continued
+      """
 
   @pluck @pluck-numeric
   Scenario: A nested value can be retrieved from an integer key.
@@ -140,6 +152,18 @@ Feature: Site option commands have pluck and patch.
         },
         "bar": "bad"
       }
+      """
+
+    When I run `echo 0 | wp site option patch update option_name foo bar`
+    Then STDOUT should be:
+      """
+      Success: Updated 'option_name' site option.
+      """
+
+    When I run `wp site option pluck option_name foo bar`
+    Then STDOUT should be:
+      """
+      0
       """
 
   @patch @patch-update @patch-fail

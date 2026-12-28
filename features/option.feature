@@ -137,7 +137,6 @@ Feature: Manage WordPress options
       }
       """
 
-  @require-wp-4.2
   @less-than-wp-6.6
   Scenario: Update autoload value for custom option
     Given a WP install
@@ -180,7 +179,151 @@ Feature: Manage WordPress options
       | option_name  | option_value   | autoload |
       | hello        | island         | on      |
 
-  @require-wp-4.2
+  @less-than-wp-6.6
+  Scenario: Update autoload value for custom option with an unchanged value
+    Given a WP install
+    And I run `wp option add hello world --autoload=yes`
+
+    When I run `wp option update hello world --autoload=no`
+    Then STDOUT should be:
+      """
+      Success: Updated autoload value for 'hello' option.
+      """
+
+    When I run `wp option get-autoload hello`
+    Then STDOUT should be:
+      """
+      no
+      """
+
+    When I run `wp option update hello world --autoload=yes`
+    Then STDOUT should be:
+      """
+      Success: Updated autoload value for 'hello' option.
+      """
+
+    When I run `wp option get-autoload hello`
+    Then STDOUT should be:
+      """
+      yes
+      """
+
+    When I run `wp option update hello world --autoload=off`
+    Then STDOUT should be:
+      """
+      Success: Updated autoload value for 'hello' option.
+      """
+
+    When I run `wp option get-autoload hello`
+    Then STDOUT should be:
+      """
+      no
+      """
+
+    When I run `wp option update hello world --autoload=on`
+    Then STDOUT should be:
+      """
+      Success: Updated autoload value for 'hello' option.
+      """
+
+    When I run `wp option get-autoload hello`
+    Then STDOUT should be:
+      """
+      yes
+      """
+
+  @require-wp-6.6
+  Scenario: Update autoload value for custom option with an unchanged value
+    Given a WP install
+    And I run `wp option add hello world --autoload=on`
+
+    When I run `wp option update hello world --autoload=off`
+    Then STDOUT should be:
+      """
+      Success: Updated autoload value for 'hello' option.
+      """
+
+    When I run `wp option get-autoload hello`
+    Then STDOUT should be:
+      """
+      off
+      """
+
+    When I run `wp option update hello world --autoload=on`
+    Then STDOUT should be:
+      """
+      Success: Updated autoload value for 'hello' option.
+      """
+
+    When I run `wp option get-autoload hello`
+    Then STDOUT should be:
+      """
+      on
+      """
+
+    When I run `wp option update hello world --autoload=no`
+    Then STDOUT should be:
+      """
+      Success: Updated autoload value for 'hello' option.
+      """
+
+    When I run `wp option get-autoload hello`
+    Then STDOUT should be:
+      """
+      off
+      """
+
+    When I run `wp option update hello world --autoload=yes`
+    Then STDOUT should be:
+      """
+      Success: Updated autoload value for 'hello' option.
+      """
+
+    When I run `wp option get-autoload hello`
+    Then STDOUT should be:
+      """
+      on
+      """
+
+  Scenario: Report an error when the autoload value cannot be stored
+    Given a WP install
+    And a wp-content/mu-plugins/fail-autoload-update.php file:
+      """
+      <?php
+      add_filter(
+          'query',
+          static function ( $query ) {
+              if ( false !== strpos( $query, 'SET `autoload` =' ) && false !== strpos( $query, "`option_name` = 'hello'" ) ) {
+                  return 'UPDATE wp_cli_missing_table SET autoload = 1';
+              }
+              return $query;
+          }
+      );
+      """
+    And I run `wp option add hello world --autoload=on`
+
+    When I try `wp option update hello world --autoload=off`
+    Then STDERR should contain:
+      """
+      Error: Could not update autoload value for 'hello' option.
+      """
+    And STDOUT should not contain:
+      """
+      Success:
+      """
+    And the return code should be 1
+
+    When I try `wp option set-autoload hello off`
+    Then STDERR should contain:
+      """
+      Error: Could not update autoload value for 'hello' option.
+      """
+    And STDOUT should not contain:
+      """
+      Success:
+      """
+    And the return code should be 1
+
   @less-than-wp-6.6
   Scenario: Managed autoloaded options
     Given a WP install

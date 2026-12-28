@@ -361,7 +361,7 @@ class Option_Command extends WP_CLI_Command {
 		}
 
 		if ( true === Utils\get_flag_value( $assoc_args, 'unserialize', null ) ) {
-			foreach ( $results as $k => &$v ) {
+			foreach ( $results as &$v ) {
 				if ( ! empty( $v->option_value ) ) {
 					$v->option_value = maybe_unserialize( $v->option_value );
 				}
@@ -466,6 +466,15 @@ class Option_Command extends WP_CLI_Command {
 
 		if ( $value === $old_value && null === $autoload ) {
 			WP_CLI::success( "Value passed for '{$key}' option is unchanged." );
+		} elseif ( $value === $old_value ) {
+			// Store the value update_option() would: WordPress before 6.6 only autoloads 'yes'.
+			$autoload_on = in_array( $autoload, [ 'on', 'yes' ], true );
+			if ( Utils\wp_version_compare( '6.6', '<' ) ) {
+				$autoload = $autoload_on ? 'yes' : 'no';
+			} else {
+				$autoload = $autoload_on ? 'on' : 'off';
+			}
+			$this->set_autoload( [ $key, $autoload ] );
 			// @phpstan-ignore argument.type
 		} elseif ( update_option( $key, $value, $autoload ) ) {
 				WP_CLI::success( "Updated '{$key}' option." );
@@ -555,11 +564,15 @@ class Option_Command extends WP_CLI_Command {
 			return;
 		}
 
-		$wpdb->update(
+		$updated = $wpdb->update(
 			$wpdb->options,
 			array( 'autoload' => $autoload ),
 			array( 'option_name' => $option )
 		);
+
+		if ( false === $updated ) {
+			WP_CLI::error( "Could not update autoload value for '{$option}' option." );
+		}
 
 		// Recreate cache refreshing from update_option().
 		$notoptions = wp_cache_get( 'notoptions', 'options' );
@@ -569,13 +582,17 @@ class Option_Command extends WP_CLI_Command {
 			wp_cache_set( 'notoptions', $notoptions, 'options' );
 		}
 
+		// Refresh the 'alloptions' cache like wp_set_option_autoload_values().
 		if ( ! defined( 'WP_INSTALLING' ) ) {
-			$alloptions = wp_load_alloptions( true );
-			if ( isset( $alloptions[ $option ] ) ) {
-				$alloptions[ $option ] = $previous->option_value;
-				wp_cache_set( 'alloptions', $alloptions, 'options' );
+			if ( in_array( $autoload, array( 'on', 'yes' ), true ) ) {
+				wp_cache_delete( $option, 'options' );
+				wp_cache_delete( 'alloptions', 'options' );
 			} else {
-				wp_cache_set( $option, $previous->option_value, 'options' );
+				$alloptions = wp_load_alloptions( true );
+				if ( isset( $alloptions[ $option ] ) ) {
+					unset( $alloptions[ $option ] );
+					wp_cache_set( 'alloptions', $alloptions, 'options' );
+				}
 			}
 		}
 
@@ -657,7 +674,7 @@ class Option_Command extends WP_CLI_Command {
 		try {
 			$value = $traverser->get( $key_path );
 		} catch ( Exception $exception ) {
-			die( 1 );
+			WP_CLI::halt( 1 );
 		}
 
 		WP_CLI::print_value( $value, $assoc_args );
@@ -740,7 +757,7 @@ class Option_Command extends WP_CLI_Command {
 				? trim( WP_CLI::get_value_from_arg_or_stdin( $args, -1 ) )
 				: null;
 
-			if ( ! empty( $stdin_value ) ) {
+			if ( null !== $stdin_value && '' !== $stdin_value ) {
 				$patch_value = WP_CLI::read_value( $stdin_value, $assoc_args );
 			} elseif ( count( $key_path ) > 1 ) {
 					$patch_value = WP_CLI::read_value( array_pop( $key_path ), $assoc_args );

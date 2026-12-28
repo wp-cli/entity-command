@@ -101,6 +101,11 @@ class Comment_Meta_Command extends CommandWithMeta {
 	 * @return bool True on successful delete, false on failure.
 	 */
 	protected function delete_metadata( $object_id, $meta_key, $meta_value = '' ) {
+		/**
+		 * Object IDs are validated by check_object_id().
+		 *
+		 * @var positive-int $object_id
+		 */
 		return delete_comment_meta( $object_id, $meta_key, $meta_value );
 	}
 

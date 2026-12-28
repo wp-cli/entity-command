@@ -1,0 +1,15 @@
+<?php
+
+/**
+ * Corrects the return type that WordPress documents for this method.
+ *
+ * WordPress documents `extract_full_block_and_advance()` as returning a list of
+ * blocks (`array[]|null`), but it returns the single block it extracted, as
+ * `Block_Processor_Helper` and the polyfill tests rely on.
+ */
+class WP_Block_Processor {
+	/**
+	 * @return array{blockName: string|null, attrs: array<mixed>, innerBlocks: array<array<mixed>>, innerHTML: string, innerContent: array<mixed>}|null
+	 */
+	public function extract_full_block_and_advance(): ?array {}
+}

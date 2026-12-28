@@ -454,7 +454,6 @@ class Site_Command extends CommandWithDBObject {
 		}
 
 		$site_arg = $args[0];
-		$site     = null;
 
 		// Check if the argument is a URL or a domain (non-numeric)
 		if ( ! is_numeric( $site_arg ) ) {
@@ -575,7 +574,6 @@ class Site_Command extends CommandWithDBObject {
 		// If site URL is provided, parse it to get domain and path
 		$custom_domain = null;
 		$custom_path   = null;
-		$base          = null;
 
 		if ( $has_site_url ) {
 			$parsed_url = wp_parse_url( $assoc_args['site-url'] );
