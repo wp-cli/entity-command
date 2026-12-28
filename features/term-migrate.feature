@@ -75,6 +75,38 @@ Feature: Migrate term custom fields
       Success: Migrated the term 'orange' from taxonomy 'category' to taxonomy 'post_tag' for 2 posts.
       """
 
+  Scenario: Migrating a term keeps its custom fields
+    Given a WP install
+    And I run `wp term create category apple --porcelain`
+    And save STDOUT as {TERM_ID}
+    And I run `wp term meta add {TERM_ID} color red`
+    And I run `wp term meta add {TERM_ID} color green`
+    And I run `wp term meta add {TERM_ID} sizes '{"path":"C:\\apples","small":1}' --format=json`
+
+    When I run `wp term migrate apple --by=slug --from=category --to=post_tag`
+    Then STDOUT should contain:
+      """
+      Success: Migrated the term 'apple' from taxonomy 'category' to taxonomy 'post_tag' for 0 posts.
+      """
+
+    When I run `wp term get post_tag apple --by=slug --field=term_id`
+    Then save STDOUT as {NEW_TERM_ID}
+
+    When I run `wp term meta list {NEW_TERM_ID} --format=json --fields=meta_key,meta_value`
+    Then STDOUT should be JSON containing:
+      """
+      [
+        {"meta_key":"color","meta_value":"red"},
+        {"meta_key":"color","meta_value":"green"}
+      ]
+      """
+
+    When I run `wp term meta get {NEW_TERM_ID} sizes --format=json`
+    Then STDOUT should be:
+      """
+      {"path":"C:\\apples","small":1}
+      """
+
   Scenario: Try to migrate a term that does not exist
     Given a WP install
 
