@@ -201,7 +201,13 @@ Feature: Manage WordPress menu items
       """
       <?php
       global $wpdb;
-      $wpdb->insert( $wpdb->terms, [ 'name' => 'Orphaned', 'slug' => 'orphaned' ] );
+      $wpdb->insert(
+          $wpdb->terms,
+          [
+              'name' => 'Orphaned',
+              'slug' => 'orphaned',
+          ]
+      );
       """
     And I run `wp eval-file orphaned-term.php`
     And I run `wp menu create "Sidebar Menu"`

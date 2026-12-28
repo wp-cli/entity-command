@@ -770,7 +770,15 @@ class Menu_Item_Command extends WP_CLI_Command {
 	 */
 	private function reorder_menu_items( $menu_tt_id, $min_position, $increment, $ignore_item_id = 0 ) {
 		global $wpdb;
-		return $wpdb->query( $wpdb->prepare( "UPDATE $wpdb->posts SET `menu_order`=`menu_order`+(%d) WHERE `menu_order`>=%d AND ID IN (SELECT object_id FROM $wpdb->term_relationships WHERE term_taxonomy_id=%d) AND ID<>%d", (int) $increment, (int) $min_position, (int) $menu_tt_id, (int) $ignore_item_id ) );
+		$updated = $wpdb->query( $wpdb->prepare( "UPDATE $wpdb->posts SET `menu_order`=`menu_order`+(%d) WHERE `menu_order`>=%d AND ID IN (SELECT object_id FROM $wpdb->term_relationships WHERE term_taxonomy_id=%d) AND ID<>%d", (int) $increment, (int) $min_position, (int) $menu_tt_id, (int) $ignore_item_id ) );
+
+		// The query above bypasses the object cache.
+		$item_ids = $wpdb->get_col( $wpdb->prepare( "SELECT object_id FROM $wpdb->term_relationships WHERE term_taxonomy_id=%d", (int) $menu_tt_id ) );
+		foreach ( $item_ids as $item_id ) {
+			clean_post_cache( (int) $item_id );
+		}
+
+		return $updated;
 	}
 
 	protected function get_formatter( &$assoc_args ) {
