@@ -890,14 +890,19 @@ class Term_Command extends WP_CLI_Command {
 			clean_post_cache( (int) $post_id );
 		}
 
-		// Move the custom fields as they are stored, as deleting the old term would delete them too.
-		$moved = $wpdb->update( $wpdb->termmeta, [ 'term_id' => $id['term_id'] ], [ 'term_id' => $term->term_id ], [ '%d' ], [ '%d' ] );
+		// Copy the custom fields as they are stored. They are deleted along with the old term, which WordPress keeps if it is the default one.
+		$copied = $wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$wpdb->termmeta} (term_id, meta_key, meta_value) SELECT %d, meta_key, meta_value FROM {$wpdb->termmeta} WHERE term_id = %d ORDER BY meta_id",
+				$id['term_id'],
+				$term->term_id
+			)
+		);
 
-		if ( false === $moved ) {
+		if ( false === $copied ) {
 			WP_CLI::error( "Failed to migrate the custom fields of the term '{$term->slug}'. Reason: " . $wpdb->last_error );
 		}
 
-		wp_cache_delete( $term->term_id, 'term_meta' );
 		wp_cache_delete( $id['term_id'], 'term_meta' );
 
 		clean_term_cache( $term->term_id );

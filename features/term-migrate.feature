@@ -107,6 +107,33 @@ Feature: Migrate term custom fields
       {"path":"C:\\apples","small":1}
       """
 
+  Scenario: Migrating the default category keeps its custom fields on both terms
+    Given a WP install
+    And I run `wp option get default_category`
+    And save STDOUT as {TERM_ID}
+    And I run `wp term meta add {TERM_ID} color red`
+
+    When I run `wp term migrate {TERM_ID} --from=category --to=post_tag`
+    Then STDOUT should contain:
+      """
+      Success: Migrated the term 'uncategorized' from taxonomy 'category' to taxonomy 'post_tag'
+      """
+
+    When I run `wp term get post_tag uncategorized --by=slug --field=term_id`
+    Then save STDOUT as {NEW_TERM_ID}
+
+    When I run `wp term meta get {NEW_TERM_ID} color`
+    Then STDOUT should be:
+      """
+      red
+      """
+
+    When I run `wp term meta get {TERM_ID} color`
+    Then STDOUT should be:
+      """
+      red
+      """
+
   Scenario: Try to migrate a term that does not exist
     Given a WP install
 
