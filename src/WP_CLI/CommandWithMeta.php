@@ -443,12 +443,10 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 				: WP_CLI::read_value( array_pop( $key_path ), $assoc_args );
 		}
 
-		/* Need to make a copy of $current_meta_value here as it is modified by reference */
-		$current_meta_value = sanitize_meta( $meta_key, $this->get_metadata( $object_id, $meta_key, true ), $this->meta_type );
-		$old_meta_value     = $current_meta_value;
-		if ( is_object( $current_meta_value ) ) {
-			$old_meta_value = clone $current_meta_value;
-		}
+		$old_meta_value = sanitize_meta( $meta_key, $this->get_metadata( $object_id, $meta_key, true ), $this->meta_type );
+
+		// The traverser changes objects in place, including nested ones, so it needs a deep copy.
+		$current_meta_value = unserialize( serialize( $old_meta_value ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 
 		$traverser = new RecursiveDataStructureTraverser( $current_meta_value );
 
@@ -463,7 +461,7 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 		 */
 		$patched_meta_value = sanitize_meta( $meta_key, $traverser->value(), $this->meta_type );
 
-		if ( $patched_meta_value === $old_meta_value ) {
+		if ( serialize( $patched_meta_value ) === serialize( $old_meta_value ) ) { // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 			WP_CLI::success( "Value passed for custom field '{$meta_key}' is unchanged." );
 		} else {
 			$slashed = wp_slash( $patched_meta_value );

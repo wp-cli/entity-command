@@ -351,6 +351,41 @@ Feature: Option commands have pluck and patch.
       """
 
   @patch
+  Scenario: An object nested in an array can be patched
+    Given a WP install
+    And I run `wp eval "update_option( 'wp_cli_test', [ 'item' => (object) [ 'color' => 'red', 'size' => 1 ] ] );"`
+
+    When I run `wp option patch update wp_cli_test item color blue`
+    Then STDOUT should be:
+      """
+      Success: Updated 'wp_cli_test' option.
+      """
+
+    When I run `wp option patch insert wp_cli_test item shape round`
+    Then STDOUT should be:
+      """
+      Success: Updated 'wp_cli_test' option.
+      """
+
+    When I run `wp option patch delete wp_cli_test item size`
+    Then STDOUT should be:
+      """
+      Success: Updated 'wp_cli_test' option.
+      """
+
+    When I run `wp option get wp_cli_test --format=json`
+    Then STDOUT should be:
+      """
+      {"item":{"color":"blue","shape":"round"}}
+      """
+
+    When I run `wp option patch update wp_cli_test item color blue`
+    Then STDOUT should be:
+      """
+      Success: Value passed for 'wp_cli_test' option is unchanged.
+      """
+
+  @patch
   Scenario: When we don't pass all necessary arguments
     Given a WP install
     And an input.json file:
