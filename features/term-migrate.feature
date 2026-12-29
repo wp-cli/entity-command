@@ -81,7 +81,7 @@ Feature: Migrate term custom fields
     And save STDOUT as {TERM_ID}
     And I run `wp term meta add {TERM_ID} color red`
     And I run `wp term meta add {TERM_ID} color green`
-    And I run `wp term meta add {TERM_ID} sizes '{"path":"C:\\apples","small":1}' --format=json`
+    And I run `wp term meta add {TERM_ID} sizes '{"path":"C:\\apples","small":"yes"}' --format=json`
 
     When I run `wp term migrate apple --by=slug --from=category --to=post_tag`
     Then STDOUT should contain:
@@ -104,7 +104,7 @@ Feature: Migrate term custom fields
     When I run `wp term meta get {NEW_TERM_ID} sizes --format=json`
     Then STDOUT should be:
       """
-      {"path":"C:\\apples","small":1}
+      {"path":"C:\\apples","small":"yes"}
       """
 
   Scenario: Migrating the default category keeps its custom fields on both terms
