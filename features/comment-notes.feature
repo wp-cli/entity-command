@@ -27,7 +27,7 @@ Feature: Manage WordPress notes
       | {NOTE_ID}  | note         | This is a note about the block |
 
   @require-wp-6.9
-  Scenario: Notes are not shown by default in comment list
+  Scenario: Notes are not shown by default in comment list or deleted by comment delete --all
     When I run `wp comment create --comment_post_ID=1 --comment_content='Regular comment' --comment_author='User' --porcelain`
     Then save STDOUT as {COMMENT_ID}
 
@@ -42,6 +42,22 @@ Feature: Manage WordPress notes
     And STDOUT should not contain:
       """
       {NOTE_ID}
+      """
+
+    When I run `wp comment list --type=note --post_id=1 --format=ids`
+    Then STDOUT should be:
+      """
+      {NOTE_ID}
+      """
+
+    When I run `wp comment delete --all --force --yes`
+    Then STDOUT should contain:
+      """
+      Success: Deleted comment {COMMENT_ID}.
+      """
+    And STDOUT should not contain:
+      """
+      comment {NOTE_ID}.
       """
 
     When I run `wp comment list --type=note --post_id=1 --format=ids`

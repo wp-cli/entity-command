@@ -477,6 +477,260 @@ Feature: Manage WordPress comments
     And I run `wp comment trash {COMMENT_ID} --url=www.example.com`
     And I run `wp comment untrash {COMMENT_ID} --url=www.example.com`
 
+  Scenario: Delete all comments with --all flag
+    Given a WP install
+    And a session_no file:
+      """
+      n
+      """
+    And a session_yes file:
+      """
+      y
+      """
+    And I run `wp comment create --comment_post_ID=1 --comment_content='Comment 1' --porcelain`
+    And save STDOUT as {COMMENT_ID_1}
+    And I run `wp comment create --comment_post_ID=1 --comment_content='Comment 2' --porcelain`
+    And save STDOUT as {COMMENT_ID_2}
+    And I run `wp comment create --comment_post_ID=1 --comment_content='Comment 3' --porcelain`
+    And save STDOUT as {COMMENT_ID_3}
+
+    When I run `wp comment list --format=count`
+    Then STDOUT should be:
+      """
+      4
+      """
+
+    When I run `wp comment delete --all < session_no`
+    Then STDOUT should contain:
+      """
+      Are you sure you want to delete 4 comments? [y/n]
+      """
+
+    When I run `wp comment list --format=count`
+    Then STDOUT should be:
+      """
+      4
+      """
+
+    When I run `wp comment delete --all < session_yes`
+    Then STDOUT should contain:
+      """
+      Success: Trashed comment 1.
+      """
+    And STDOUT should contain:
+      """
+      Success: Trashed comment {COMMENT_ID_1}.
+      """
+    And STDOUT should contain:
+      """
+      Success: Trashed comment {COMMENT_ID_2}.
+      """
+    And STDOUT should contain:
+      """
+      Success: Trashed comment {COMMENT_ID_3}.
+      """
+    And STDOUT should contain:
+      """
+      Success: Trashed 4 comments.
+      """
+
+    When I run `wp comment list --format=count`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+    When I run `wp comment list --status=trash --format=count`
+    Then STDOUT should be:
+      """
+      4
+      """
+
+    # Running --all again without --force leaves trashed comments alone.
+    When I run `wp comment delete --all --yes`
+    Then STDOUT should be:
+      """
+      Success: No comments deleted.
+      """
+
+    When I run `wp comment list --status=trash --format=count`
+    Then STDOUT should be:
+      """
+      4
+      """
+
+    When I run `wp comment delete --all --force < session_no`
+    Then STDOUT should contain:
+      """
+      Are you sure you want to permanently delete 4 comments? [y/n]
+      """
+
+    When I run `wp comment list --status=trash --format=count`
+    Then STDOUT should be:
+      """
+      4
+      """
+
+    When I run `wp comment delete --all --force --yes`
+    Then STDOUT should contain:
+      """
+      Success: Deleted comment 1.
+      """
+    And STDOUT should contain:
+      """
+      Success: Deleted comment {COMMENT_ID_1}.
+      """
+    And STDOUT should contain:
+      """
+      Success: Deleted comment {COMMENT_ID_2}.
+      """
+    And STDOUT should contain:
+      """
+      Success: Deleted comment {COMMENT_ID_3}.
+      """
+    And STDOUT should contain:
+      """
+      Success: Deleted 4 comments.
+      """
+
+    When I run `wp comment list --status=trash --format=count`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+  Scenario: Delete all comments with --all flag handles spam, pending, and trashed comments
+    Given a WP install
+    And I run `wp comment create --comment_post_ID=1 --comment_content='Spam comment' --comment_approved=spam --porcelain`
+    And save STDOUT as {SPAM_ID}
+    And I run `wp comment create --comment_post_ID=1 --comment_content='Trashed comment' --comment_approved=trash --porcelain`
+    And save STDOUT as {TRASH_ID}
+    And I run `wp comment create --comment_post_ID=1 --comment_content='Pending comment' --comment_approved=0 --porcelain`
+    And save STDOUT as {PENDING_ID}
+
+    When I run `wp comment delete --all --yes`
+    Then STDOUT should contain:
+      """
+      Success: Trashed comment 1.
+      """
+    And STDOUT should contain:
+      """
+      Success: Trashed comment {PENDING_ID}.
+      """
+    And STDOUT should contain:
+      """
+      Success: Deleted comment {SPAM_ID}.
+      """
+    And STDOUT should not contain:
+      """
+      comment {TRASH_ID}.
+      """
+    And STDOUT should contain:
+      """
+      Success: Trashed 2 comments and deleted 1 comment.
+      """
+
+    When I run `wp comment list --status=spam --format=count`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+    When I run `wp comment list --status=trash --format=count`
+    Then STDOUT should be:
+      """
+      3
+      """
+
+    When I run `wp comment delete --all --force --yes`
+    Then STDOUT should contain:
+      """
+      Success: Deleted comment {TRASH_ID}.
+      """
+    And STDOUT should contain:
+      """
+      Success: Deleted 3 comments.
+      """
+
+    When I run `wp comment list --status=trash --format=count`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+  Scenario: Delete all comments when no comments exist and invalid argument combinations
+    Given a WP install
+
+    When I try `wp comment delete`
+    Then STDERR should be:
+      """
+      Error: Please specify one or more comment IDs, or use --all.
+      """
+    And the return code should be 1
+
+    When I try `wp comment delete 1 --all`
+    Then STDERR should be:
+      """
+      Error: Cannot specify both comment IDs and --all.
+      """
+    And the return code should be 1
+
+    Given I run `wp comment delete $(wp comment list --field=ID) --force`
+    When I run `wp comment delete --all`
+    Then STDOUT should be:
+      """
+      Success: No comments deleted.
+      """
+
+  Scenario: Delete comments with mixed success and failure
+    Given a WP install
+    And I run `wp comment create --comment_post_ID=1 --comment_content='Comment 1' --porcelain`
+    And save STDOUT as {COMMENT_ID_1}
+    And I run `wp comment create --comment_post_ID=1 --comment_content='Comment 2' --porcelain`
+    And save STDOUT as {COMMENT_ID_2}
+
+    When I try `wp comment delete 99999 {COMMENT_ID_1} {COMMENT_ID_2}`
+    Then STDOUT should be:
+      """
+      Success: Trashed comment {COMMENT_ID_1}.
+      Success: Trashed comment {COMMENT_ID_2}.
+      """
+    And STDERR should be:
+      """
+      Warning: Failed deleting comment 99999.
+      """
+    And the return code should be 1
+
+    Given I run `wp comment create --comment_post_ID=1 --comment_content='Comment 3' --porcelain`
+    And save STDOUT as {COMMENT_ID_3}
+    And a fail-second.php file:
+      """php
+      <?php
+      WP_CLI::add_wp_hook(
+          'trashed_comment',
+          static function ( $comment_id ) {
+              static $done = false;
+              if ( $done ) {
+                  return;
+              }
+              $done     = true;
+              $other_id = ( 1 === (int) $comment_id ) ? (int) getenv( 'OTHER_COMMENT_ID' ) : 1;
+              wp_delete_comment( $other_id, true );
+          }
+      );
+      """
+
+    When I try `OTHER_COMMENT_ID={COMMENT_ID_3} wp --require=fail-second.php comment delete --all --yes`
+    Then STDERR should contain:
+      """
+      Warning: Failed deleting comment
+      """
+    And STDERR should contain:
+      """
+      Error: Trashed 1 comment, failed deleting 1 comment.
+      """
+    And the return code should be 1
+
   Scenario: List more comments than are loaded from the database at a time
     Given a WP install
     And I run `wp comment generate --count=1200 --post_id=1`

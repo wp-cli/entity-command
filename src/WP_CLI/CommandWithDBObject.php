@@ -160,11 +160,14 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 	 * Delete a given database object.
 	 * Exits with status.
 	 *
-	 * @param array $args Collection of one or more object ids to delete.
-	 * @param array $assoc_args Any arguments needed for the callback function.
-	 * @param callable $callback Function used to delete object.
+	 * @param array         $args           Collection of one or more object ids to delete.
+	 * @param array         $assoc_args     Any arguments needed for the callback function.
+	 * @param callable      $callback       Function used to delete object.
+	 * @param callable|null $after_callback Optional. Callback invoked with the exit status after
+	 *                                      all deletions complete and deferred counts are flushed,
+	 *                                      before halting.
 	 */
-	protected function _delete( $args, $assoc_args, $callback ) {
+	protected function _delete( $args, $assoc_args, $callback, $after_callback = null ) {
 		$status              = 0;
 		$defer_term_counting = (bool) Utils\get_flag_value( $assoc_args, 'defer-term-counting' );
 
@@ -186,7 +189,9 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 		try {
 			foreach ( $args as $obj_id ) {
 				$result = $callback( $obj_id, $assoc_args );
-				$status = $this->success_or_failure( $result );
+				if ( 0 !== $this->success_or_failure( $result ) ) {
+					$status = 1;
+				}
 			}
 		} finally {
 			if ( $did_defer_comments ) {
@@ -197,6 +202,10 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 			if ( $defer_term_counting ) {
 				wp_defer_term_counting( false );
 			}
+		}
+
+		if ( null !== $after_callback ) {
+			$after_callback( $status );
 		}
 
 		WP_CLI::halt( $status );
