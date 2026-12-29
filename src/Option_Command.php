@@ -1,5 +1,6 @@
 <?php
 
+use WP_CLI\Entity\PatchesValues;
 use WP_CLI\Formatter;
 use WP_CLI\Traverser\RecursiveDataStructureTraverser;
 use WP_CLI\Utils;
@@ -45,6 +46,8 @@ use WP_CLI\Utils;
  * @package wp-cli
  */
 class Option_Command extends WP_CLI_Command {
+	use PatchesValues;
+
 
 	/**
 	 * Gets the value for an option.
@@ -770,12 +773,10 @@ class Option_Command extends WP_CLI_Command {
 			}
 		}
 
-		/* Need to make a copy of $current_value here as it is modified by reference */
-		$old_value     = sanitize_option( $key, get_option( $key ) );
-		$current_value = $old_value;
-		if ( is_object( $current_value ) ) {
-			$old_value = clone $current_value;
-		}
+		$old_value = sanitize_option( $key, get_option( $key ) );
+
+		// The traverser changes objects in place, including nested ones, so it needs a deep copy.
+		$current_value = $this->copy_value( $old_value );
 
 		$traverser = new RecursiveDataStructureTraverser( $current_value );
 
@@ -787,7 +788,7 @@ class Option_Command extends WP_CLI_Command {
 
 		$patched_value = sanitize_option( $key, $traverser->value() );
 
-		if ( $patched_value === $old_value ) {
+		if ( $this->is_same_value( $patched_value, $old_value ) ) {
 			WP_CLI::success( "Value passed for '{$key}' option is unchanged." );
 		} elseif ( update_option( $key, $patched_value ) ) {
 				WP_CLI::success( "Updated '{$key}' option." );

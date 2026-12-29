@@ -1,5 +1,6 @@
 <?php
 
+use WP_CLI\Entity\PatchesValues;
 use WP_CLI\Formatter;
 use WP_CLI\Traverser\RecursiveDataStructureTraverser;
 use WP_CLI\Utils;
@@ -26,6 +27,8 @@ use WP_CLI\Utils;
  *     Success: Deleted 'my_option' site option.
  */
 class Site_Option_Command extends WP_CLI_Command {
+	use PatchesValues;
+
 
 	/**
 	 * Gets a site option.
@@ -379,12 +382,10 @@ class Site_Option_Command extends WP_CLI_Command {
 				: WP_CLI::read_value( array_pop( $key_path ), $assoc_args );
 		}
 
-		/* Need to make a copy of $current_value here as it is modified by reference */
-		$old_value     = sanitize_option( $key, get_site_option( $key ) );
-		$current_value = $old_value;
-		if ( is_object( $current_value ) ) {
-			$old_value = clone $current_value;
-		}
+		$old_value = sanitize_option( $key, get_site_option( $key ) );
+
+		// The traverser changes objects in place, including nested ones, so it needs a deep copy.
+		$current_value = $this->copy_value( $old_value );
 
 		$traverser = new RecursiveDataStructureTraverser( $current_value );
 
@@ -396,7 +397,7 @@ class Site_Option_Command extends WP_CLI_Command {
 
 		$patched_value = sanitize_option( $key, $traverser->value() );
 
-		if ( $patched_value === $old_value ) {
+		if ( $this->is_same_value( $patched_value, $old_value ) ) {
 			WP_CLI::success( "Value passed for '{$key}' site option is unchanged." );
 		} elseif ( update_site_option( $key, $patched_value ) ) {
 				WP_CLI::success( "Updated '{$key}' site option." );

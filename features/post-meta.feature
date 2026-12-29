@@ -535,3 +535,35 @@ Feature: Manage post custom fields
       """
       [ "new", "bar" ]
       """
+
+  @patch @patch-update
+  Scenario: An object nested in an array can be patched
+    Given a WP install
+    And a setup.php file:
+      """
+      <?php
+      // WordPress removes one level of slashes, so this is stored as C:\dir.
+      $item        = new stdClass();
+      $item->color = 'red';
+      $item->path  = 'C:\\\\dir';
+      add_post_meta( 1, 'meta-key', [ 'item' => $item ] );
+      """
+    And I run `wp eval-file setup.php`
+
+    When I run `wp post meta patch update 1 meta-key item color blue`
+    Then STDOUT should be:
+      """
+      Success: Updated custom field 'meta-key'.
+      """
+
+    When I run `wp post meta get 1 meta-key --format=json`
+    Then STDOUT should be:
+      """
+      {"item":{"color":"blue","path":"C:\\dir"}}
+      """
+
+    When I run `wp post meta patch update 1 meta-key item color blue`
+    Then STDOUT should be:
+      """
+      Success: Value passed for custom field 'meta-key' is unchanged.
+      """

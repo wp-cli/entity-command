@@ -351,6 +351,41 @@ Feature: Option commands have pluck and patch.
       """
 
   @patch
+  Scenario: An object nested in an array can be patched
+    Given a WP install
+    And I run `wp eval "update_option( 'wp_cli_test', [ 'item' => (object) [ 'color' => 'red', 'size' => 1 ] ] );"`
+
+    When I run `wp option patch update wp_cli_test item color blue`
+    Then STDOUT should be:
+      """
+      Success: Updated 'wp_cli_test' option.
+      """
+
+    When I run `wp option patch insert wp_cli_test item shape round`
+    Then STDOUT should be:
+      """
+      Success: Updated 'wp_cli_test' option.
+      """
+
+    When I run `wp option patch delete wp_cli_test item size`
+    Then STDOUT should be:
+      """
+      Success: Updated 'wp_cli_test' option.
+      """
+
+    When I run `wp option get wp_cli_test --format=json`
+    Then STDOUT should be:
+      """
+      {"item":{"color":"blue","shape":"round"}}
+      """
+
+    When I run `wp option patch update wp_cli_test item color blue`
+    Then STDOUT should be:
+      """
+      Success: Value passed for 'wp_cli_test' option is unchanged.
+      """
+
+  @patch
   Scenario: When we don't pass all necessary arguments
     Given a WP install
     And an input.json file:
@@ -372,4 +407,26 @@ Feature: Option commands have pluck and patch.
     Then STDOUT should be:
       """
       Success: Updated 'option_name' option.
+      """
+
+  @patch
+  Scenario: A value with a closure added by a filter can still be patched without changes
+    Given a WP install
+    And a wp-content/mu-plugins/closure.php file:
+      """
+      <?php
+      add_filter(
+          'option_option_name',
+          function ( $value ) {
+              $value['callback'] = function () {};
+              return $value;
+          }
+      );
+      """
+    And I run `wp option add option_name '{"color":"red"}' --format=json`
+
+    When I run `wp option patch update option_name color red`
+    Then STDOUT should be:
+      """
+      Success: Value passed for 'option_name' option is unchanged.
       """

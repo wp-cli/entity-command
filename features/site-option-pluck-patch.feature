@@ -293,3 +293,38 @@ Feature: Site option commands have pluck and patch.
       """
       [ "new", "bar" ]
       """
+
+  @patch
+  Scenario: An object nested in an array can be patched
+    Given a WP multisite install
+    And I run `wp eval "update_site_option( 'wp_cli_test', [ 'item' => (object) [ 'color' => 'red', 'size' => 1 ] ] );"`
+
+    When I run `wp site option patch update wp_cli_test item color blue`
+    Then STDOUT should be:
+      """
+      Success: Updated 'wp_cli_test' site option.
+      """
+
+    When I run `wp site option patch insert wp_cli_test item shape round`
+    Then STDOUT should be:
+      """
+      Success: Updated 'wp_cli_test' site option.
+      """
+
+    When I run `wp site option patch delete wp_cli_test item size`
+    Then STDOUT should be:
+      """
+      Success: Updated 'wp_cli_test' site option.
+      """
+
+    When I run `wp site option get wp_cli_test --format=json`
+    Then STDOUT should be:
+      """
+      {"item":{"color":"blue","shape":"round"}}
+      """
+
+    When I run `wp site option patch update wp_cli_test item color blue`
+    Then STDOUT should be:
+      """
+      Success: Value passed for 'wp_cli_test' site option is unchanged.
+      """

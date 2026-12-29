@@ -5,6 +5,7 @@ namespace WP_CLI;
 use Exception;
 use WP_CLI;
 use WP_CLI_Command;
+use WP_CLI\Entity\PatchesValues;
 use WP_CLI\Traverser\RecursiveDataStructureTraverser;
 use WP_CLI\Utils;
 
@@ -14,6 +15,8 @@ use WP_CLI\Utils;
  * @package wp-cli
  */
 abstract class CommandWithMeta extends WP_CLI_Command {
+	use PatchesValues;
+
 
 	protected $meta_type;
 
@@ -443,12 +446,10 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 				: WP_CLI::read_value( array_pop( $key_path ), $assoc_args );
 		}
 
-		/* Need to make a copy of $current_meta_value here as it is modified by reference */
-		$current_meta_value = sanitize_meta( $meta_key, $this->get_metadata( $object_id, $meta_key, true ), $this->meta_type );
-		$old_meta_value     = $current_meta_value;
-		if ( is_object( $current_meta_value ) ) {
-			$old_meta_value = clone $current_meta_value;
-		}
+		$old_meta_value = sanitize_meta( $meta_key, $this->get_metadata( $object_id, $meta_key, true ), $this->meta_type );
+
+		// The traverser changes objects in place, including nested ones, so it needs a deep copy.
+		$current_meta_value = $this->copy_value( $old_meta_value );
 
 		$traverser = new RecursiveDataStructureTraverser( $current_meta_value );
 
@@ -463,11 +464,20 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 		 */
 		$patched_meta_value = sanitize_meta( $meta_key, $traverser->value(), $this->meta_type );
 
-		if ( $patched_meta_value === $old_meta_value ) {
+		if ( $this->is_same_value( $patched_meta_value, $old_meta_value ) ) {
 			WP_CLI::success( "Value passed for custom field '{$meta_key}' is unchanged." );
 		} else {
-			$slashed = wp_slash( $patched_meta_value );
-			$success = $this->update_metadata( $object_id, $meta_key, $slashed );
+			// Network options are stored as they are. Everywhere else, WordPress removes one level of slashes,
+			// also in objects, which wp_slash() leaves out (or empties, before WordPress 5.5).
+			if ( 'site' !== $this->meta_type ) {
+				$patched_meta_value = map_deep(
+					$patched_meta_value,
+					static function ( $value ) {
+						return is_string( $value ) ? addslashes( $value ) : $value;
+					}
+				);
+			}
+			$success = $this->update_metadata( $object_id, $meta_key, $patched_meta_value );
 
 			if ( $success ) {
 				WP_CLI::success( "Updated custom field '{$meta_key}'." );
