@@ -82,3 +82,13 @@ Feature: Manage network-wide custom fields.
       """
       789
       """
+  Scenario: Patching network meta keeps quotes in other values as they are
+    Given a WP multisite install
+    And I run `wp eval "update_network_option( 1, 'mykey', [ 'color' => 'red', 'item' => (object) [ 'name' => 'say \"hi\"' ], 'note' => 'a \"b\"' ] );"`
+
+    When I run `wp network meta patch update 1 mykey color blue`
+    And I run `wp network meta get 1 mykey --format=json`
+    Then STDOUT should be:
+      """
+      {"color":"blue","item":{"name":"say \"hi\""},"note":"a \"b\""}
+      """

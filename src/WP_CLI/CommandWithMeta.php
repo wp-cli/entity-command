@@ -467,8 +467,17 @@ abstract class CommandWithMeta extends WP_CLI_Command {
 		if ( $this->is_same_value( $patched_meta_value, $old_meta_value ) ) {
 			WP_CLI::success( "Value passed for custom field '{$meta_key}' is unchanged." );
 		} else {
-			$slashed = wp_slash( $patched_meta_value );
-			$success = $this->update_metadata( $object_id, $meta_key, $slashed );
+			// Network options are stored as they are. Everywhere else, WordPress removes one level of slashes,
+			// also in objects, which wp_slash() leaves out (or empties, before WordPress 5.5).
+			if ( 'site' !== $this->meta_type ) {
+				$patched_meta_value = map_deep(
+					$patched_meta_value,
+					static function ( $value ) {
+						return is_string( $value ) ? addslashes( $value ) : $value;
+					}
+				);
+			}
+			$success = $this->update_metadata( $object_id, $meta_key, $patched_meta_value );
 
 			if ( $success ) {
 				WP_CLI::success( "Updated custom field '{$meta_key}'." );
