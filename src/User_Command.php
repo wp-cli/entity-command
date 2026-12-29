@@ -1201,8 +1201,6 @@ class User_Command extends CommandWithDBObject {
 	 */
 	public function import_csv( $args, $assoc_args ) {
 
-		$blog_users = get_users();
-
 		$filename = $args[0];
 
 		if ( 0 === stripos( $filename, 'http://' ) || 0 === stripos( $filename, 'https://' ) ) {
@@ -1270,12 +1268,27 @@ class User_Command extends CommandWithDBObject {
 		 * @var array{ID: string, role: string, roles: string, user_pass: string, user_registered: string, display_name: string, user_login: string, user_email: string} $new_user
 		 */
 		foreach ( $csv_data as $new_user ) {
-			$defaults = [
-				'role'            => $default_role,
-				'user_pass'       => wp_generate_password( 24 ),
-				'user_registered' => current_time( 'mysql', true ),
-				'display_name'    => '',
-			];
+			$existing_user = get_user_by( 'email', $new_user['user_email'] );
+
+			if ( ! $existing_user ) {
+				$existing_user = get_user_by( 'login', $new_user['user_login'] );
+			}
+
+			// On multisite, an existing user may still have to be added to the current site.
+			$add_to_site = $existing_user && is_multisite() && ! is_user_member_of_blog( $existing_user->ID, get_current_blog_id() );
+
+			// Existing users keep the values of fields that are not in the CSV file.
+			$defaults = [];
+			if ( ! $existing_user ) {
+				$defaults = [
+					'role'            => $default_role,
+					'user_pass'       => wp_generate_password( 24 ),
+					'user_registered' => current_time( 'mysql', true ),
+					'display_name'    => '',
+				];
+			} elseif ( $add_to_site ) {
+				$defaults = [ 'role' => $default_role ];
+			}
 			$new_user = array_merge( $defaults, $new_user );
 
 			$secondary_roles = [];
@@ -1294,20 +1307,15 @@ class User_Command extends CommandWithDBObject {
 				}
 				$new_user['role'] = array_shift( $roles );
 				$secondary_roles  = $roles;
-			} elseif ( 'none' === $new_user['role'] ) {
-				$new_user['role'] = '';
-			} elseif ( null === get_role( $new_user['role'] ) ) {
-				WP_CLI::warning( "{$new_user['user_login']} has an invalid role." );
-				continue;
+			} elseif ( isset( $new_user['role'] ) ) {
+				if ( 'none' === $new_user['role'] ) {
+					$new_user['role'] = '';
+				} elseif ( null === get_role( $new_user['role'] ) ) {
+					WP_CLI::warning( "{$new_user['user_login']} has an invalid role." );
+					continue;
+				}
 			}
 			unset( $new_user['roles'] );
-
-			// User already exists and we just need to add them to the site if they aren't already there
-			$existing_user = get_user_by( 'email', $new_user['user_email'] );
-
-			if ( ! $existing_user ) {
-				$existing_user = get_user_by( 'login', $new_user['user_login'] );
-			}
 
 			if ( $existing_user && Utils\get_flag_value( $assoc_args, 'skip-update' ) ) {
 
@@ -1320,7 +1328,7 @@ class User_Command extends CommandWithDBObject {
 				$new_user['ID'] = $existing_user->ID;
 				$user_id        = wp_update_user( $new_user );
 
-				if ( ! in_array( $existing_user->user_login, wp_list_pluck( $blog_users, 'user_login' ), true ) && is_multisite() && $new_user['role'] ) {
+				if ( $add_to_site && ! empty( $new_user['role'] ) ) {
 					add_user_to_blog( get_current_blog_id(), $existing_user->ID, $new_user['role'] );
 					WP_CLI::log( "{$existing_user->user_login} added as {$new_user['role']}." );
 				}
@@ -1365,7 +1373,7 @@ class User_Command extends CommandWithDBObject {
 				}
 			}
 
-			if ( false === $new_user['role'] ) {
+			if ( isset( $new_user['role'] ) && false === $new_user['role'] ) {
 				delete_user_option( $user_id, 'capabilities' );
 				delete_user_option( $user_id, 'user_level' );
 			}
