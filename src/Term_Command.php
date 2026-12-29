@@ -820,6 +820,8 @@ class Term_Command extends WP_CLI_Command {
 	 *     Success: Migrated the term 'video' from taxonomy 'category' to taxonomy 'post_tag' for 1 post.
 	 */
 	public function migrate( $args, $assoc_args ) {
+		global $wpdb;
+
 		$term_reference = $args[0];
 
 		/**
@@ -889,6 +891,21 @@ class Term_Command extends WP_CLI_Command {
 
 			clean_post_cache( (int) $post_id );
 		}
+
+		// Copy the custom fields as they are stored. They are deleted along with the old term, which WordPress keeps if it is the default one.
+		$copied = $wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$wpdb->termmeta} (term_id, meta_key, meta_value) SELECT %d, meta_key, meta_value FROM {$wpdb->termmeta} WHERE term_id = %d ORDER BY meta_id",
+				$id['term_id'],
+				$term->term_id
+			)
+		);
+
+		if ( false === $copied ) {
+			WP_CLI::error( "Failed to migrate the custom fields of the term '{$term->slug}'. Reason: " . $wpdb->last_error );
+		}
+
+		wp_cache_delete( $id['term_id'], 'term_meta' );
 
 		clean_term_cache( $term->term_id );
 
