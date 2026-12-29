@@ -1201,8 +1201,6 @@ class User_Command extends CommandWithDBObject {
 	 */
 	public function import_csv( $args, $assoc_args ) {
 
-		$blog_users = get_users();
-
 		$filename = $args[0];
 
 		if ( 0 === stripos( $filename, 'http://' ) || 0 === stripos( $filename, 'https://' ) ) {
@@ -1277,7 +1275,7 @@ class User_Command extends CommandWithDBObject {
 			}
 
 			// On multisite, an existing user may still have to be added to the current site.
-			$add_to_site = $existing_user && is_multisite() && ! in_array( $existing_user->user_login, wp_list_pluck( $blog_users, 'user_login' ), true );
+			$add_to_site = $existing_user && is_multisite() && ! is_user_member_of_blog( $existing_user->ID, get_current_blog_id() );
 
 			// Existing users keep the values of fields that are not in the CSV file.
 			$defaults = [];
