@@ -416,11 +416,11 @@ Feature: Option commands have pluck and patch.
       """
       <?php
       add_filter(
-        'option_option_name',
-        function ( $value ) {
-          $value['callback'] = function () {};
-          return $value;
-        }
+          'option_option_name',
+          function ( $value ) {
+              $value['callback'] = function () {};
+              return $value;
+          }
       );
       """
     And I run `wp option add option_name '{"color":"red"}' --format=json`
