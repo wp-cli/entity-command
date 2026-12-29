@@ -139,11 +139,13 @@ class Term_Command extends WP_CLI_Command {
 		$assoc_args = array_merge( $defaults, $assoc_args );
 
 		if ( ! empty( $assoc_args['term_id'] ) ) {
-			/**
-			 * @var \WP_Term $term
-			 */
-			$term  = get_term_by( 'id', $assoc_args['term_id'], $args[0] );
-			$terms = [ $term ];
+			$terms = [];
+			foreach ( array_unique( $args ) as $taxonomy ) {
+				$term = get_term_by( 'id', $assoc_args['term_id'], $taxonomy );
+				if ( $term instanceof WP_Term ) {
+					$terms[] = $term;
+				}
+			}
 		} else {
 			$terms = get_terms(
 				array_merge(
