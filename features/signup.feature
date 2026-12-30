@@ -126,6 +126,87 @@ Feature: Manage signups in a multisite installation
       2
       """
 
+  @require-wp-6.8
+  Scenario: Manage signups with plain text and hashed activation keys
+    Given a WP multisite install
+    And a set-keys.php file:
+      """
+      <?php
+      global $wpdb;
+      wpmu_signup_user( 'plainuser', 'plainuser@example.com' );
+      wpmu_signup_user( 'hashuser', 'hashuser@example.com' );
+      wpmu_signup_user( 'keyuser', 'keyuser@example.com' );
+      $wpdb->update( $wpdb->signups, [ 'activation_key' => '0123456789abcdef' ], [ 'user_login' => 'plainuser' ] );
+      $wpdb->update( $wpdb->signups, [ 'activation_key' => wp_fast_hash( 'hashuserkey' ) ], [ 'user_login' => 'hashuser' ] );
+      $wpdb->update( $wpdb->signups, [ 'activation_key' => wp_fast_hash( 'keyuserkey' ) ], [ 'user_login' => 'keyuser' ] );
+      """
+    And a check-key.php file:
+      """
+      <?php
+      global $wpdb;
+      $key = $wpdb->get_var( "SELECT activation_key FROM $wpdb->signups WHERE user_login = 'hashuser'" );
+      echo wp_fast_hash( 'hashuserkey' ) === $key ? 'unchanged' : 'changed';
+      """
+    And I run `wp eval-file set-keys.php`
+
+    When I run `wp user signup list --fields=user_login,activation_key --format=csv`
+    Then STDOUT should be:
+      """
+      user_login,activation_key
+      plainuser,0123456789abcdef
+      hashuser,
+      keyuser,
+      """
+
+    When I run `wp user signup get hashuser --fields=user_login,activation_key --format=csv`
+    Then STDOUT should be:
+      """
+      user_login,activation_key
+      hashuser,
+      """
+
+    When I run `wp user signup get hashuserkey --field=user_login`
+    Then STDOUT should be:
+      """
+      hashuser
+      """
+
+    When I run `wp user signup activate 0123456789abcdef hashuser keyuserkey`
+    Then STDOUT should contain:
+      """
+      Success: Activated 3 of 3 signups.
+      """
+
+    When I run `wp user signup list --active=1 --format=count`
+    Then STDOUT should be:
+      """
+      3
+      """
+
+    When I run `wp eval-file check-key.php`
+    Then STDOUT should be:
+      """
+      unchanged
+      """
+
+    When I try `wp user signup activate hashuser`
+    Then STDERR should contain:
+      """
+      Warning: Failed activating signup 2.
+      """
+
+    When I run `wp eval-file check-key.php`
+    Then STDOUT should be:
+      """
+      unchanged
+      """
+
+    When I run `wp user signup delete hashuserkey`
+    Then STDOUT should contain:
+      """
+      Success: Deleted 1 of 1 signups.
+      """
+
   Scenario: Activate blog signup entry
     Given a WP multisite install
     And I run `wp eval "wpmu_signup_blog( 'example.com', '/bobsite/', 'My Awesome Title', 'bobuser', 'bobuser@example.com' );"`
