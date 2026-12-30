@@ -373,11 +373,11 @@ class Signup_Command extends CommandWithDBObject {
 
 		$wpdb->update( $wpdb->signups, array( 'activation_key' => $key ), $where );
 
-		$result = wpmu_activate_signup( $key );
-
-		$wpdb->update( $wpdb->signups, array( 'activation_key' => $signup->activation_key ), $where );
-
-		return $result;
+		try {
+			return wpmu_activate_signup( $key );
+		} finally {
+			$wpdb->update( $wpdb->signups, array( 'activation_key' => $signup->activation_key ), $where );
+		}
 	}
 
 	/**

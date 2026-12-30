@@ -147,6 +147,16 @@ Feature: Manage signups in a multisite installation
       $key = $wpdb->get_var( "SELECT activation_key FROM $wpdb->signups WHERE user_login = 'hashuser'" );
       echo wp_fast_hash( 'hashuserkey' ) === $key ? 'unchanged' : 'changed';
       """
+    And a throw.php file:
+      """
+      <?php
+      WP_CLI::add_wp_hook(
+          'pre_user_login',
+          static function () {
+              throw new Exception( 'Thrown during activation' );
+          }
+      );
+      """
     And I run `wp eval-file set-keys.php`
 
     When I run `wp user signup list --fields=user_login,activation_key --format=csv`
@@ -169,6 +179,20 @@ Feature: Manage signups in a multisite installation
     Then STDOUT should be:
       """
       hashuser
+      """
+
+    # The stored hash is restored if a hook throws during activation.
+    When I try `wp user signup activate hashuser --require=throw.php`
+    Then STDERR should contain:
+      """
+      Thrown during activation
+      """
+    And the return code should not be 0
+
+    When I run `wp eval-file check-key.php`
+    Then STDOUT should be:
+      """
+      unchanged
       """
 
     When I run `wp user signup activate 0123456789abcdef hashuser keyuserkey`
