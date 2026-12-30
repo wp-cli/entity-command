@@ -90,7 +90,7 @@ class Signup_Command extends CommandWithDBObject {
 	 * * user_email
 	 * * registered
 	 * * active
-	 * * activation_key
+	 * * activation_key (empty if stored as a hash)
 	 *
 	 * These fields are optionally available:
 	 *
@@ -219,7 +219,7 @@ class Signup_Command extends CommandWithDBObject {
 	 * @package wp-cli
 	 */
 	public function get( $args, $assoc_args ) {
-		$signup = $this->fetcher->get_check( $args[0] );
+		$signup = $this->fetcher->get_check( $this->maybe_hash_key( $args[0] ) );
 		$signup = (object) $this->prepare_signup_array( (array) $signup );
 
 		if ( empty( $assoc_args['fields'] ) ) {
@@ -249,13 +249,13 @@ class Signup_Command extends CommandWithDBObject {
 	 * @package wp-cli
 	 */
 	public function activate( $args, $assoc_args ) {
-		$signups = $this->fetcher->get_many( $args );
+		$signups = $this->fetcher->get_many( array_map( [ $this, 'maybe_hash_key' ], $args ) );
 
 		$successes = 0;
 		$errors    = 0;
 
 		foreach ( $signups as $signup ) {
-			$result = wpmu_activate_signup( $signup->activation_key );
+			$result = $this->activate_signup( $signup );
 
 			if ( is_wp_error( $result ) ) {
 				WP_CLI::warning( "Failed activating signup {$signup->signup_id}." );
@@ -307,7 +307,7 @@ class Signup_Command extends CommandWithDBObject {
 			WP_CLI::halt( 0 );
 		}
 
-		$signups = $this->fetcher->get_many( $args );
+		$signups = $this->fetcher->get_many( array_map( [ $this, 'maybe_hash_key' ], $args ) );
 
 		$successes = 0;
 		$errors    = 0;
@@ -323,6 +323,61 @@ class Signup_Command extends CommandWithDBObject {
 		}
 
 		Utils\report_batch_operation_results( 'signup', 'delete', $count, $successes, $errors );
+	}
+
+	/**
+	 * Hashes the given argument if it is the plain text key of a signup with a hashed activation key.
+	 *
+	 * @param string $arg Signup ID, user login, user email, or activation key.
+	 * @return string The hashed activation key if it matches a signup; otherwise the unchanged argument.
+	 */
+	private function maybe_hash_key( $arg ) {
+		if ( function_exists( 'wp_fast_hash' ) && ! $this->fetcher->get( $arg ) ) {
+			$hash = wp_fast_hash( $arg );
+
+			if ( $this->fetcher->get( $hash ) ) {
+				return $hash;
+			}
+		}
+
+		return $arg;
+	}
+
+	/**
+	 * Checks whether an activation key is stored as a hash, as is the case for signups created in WordPress 7.3+.
+	 *
+	 * @param string $key Activation key as stored in the database.
+	 * @return bool
+	 */
+	private function is_hashed_key( $key ) {
+		return 0 === strpos( $key, '$generic$' );
+	}
+
+	/**
+	 * Activates signup.
+	 *
+	 * @param object{signup_id: int|string, activation_key: string} $signup
+	 * @return array{password: string}|WP_Error
+	 */
+	private function activate_signup( $signup ) {
+		global $wpdb;
+
+		if ( ! $this->is_hashed_key( $signup->activation_key ) ) {
+			return wpmu_activate_signup( $signup->activation_key );
+		}
+
+		// The plain text key cannot be recovered from its hash, so temporarily swap in a
+		// random key in the pre-7.3 format, which WordPress continues to accept.
+		$where = array( 'signup_id' => $signup->signup_id );
+		$key   = bin2hex( random_bytes( 8 ) );
+
+		$wpdb->update( $wpdb->signups, array( 'activation_key' => $key ), $where );
+
+		try {
+			return wpmu_activate_signup( $key );
+		} finally {
+			$wpdb->update( $wpdb->signups, array( 'activation_key' => $signup->activation_key ), $where );
+		}
 	}
 
 	/**
@@ -361,6 +416,11 @@ class Signup_Command extends CommandWithDBObject {
 	 * @return array<string, mixed> Prepared signup array item.
 	 */
 	private function prepare_signup_array( array $item ) {
+		// A hashed key cannot be used to activate the signup, so there is no point in displaying it.
+		if ( is_string( $item['activation_key'] ) && $this->is_hashed_key( $item['activation_key'] ) ) {
+			$item['activation_key'] = '';
+		}
+
 		if ( ! empty( $item['meta'] ) && is_string( $item['meta'] ) ) {
 			$meta_data = maybe_unserialize( $item['meta'] );
 			if ( is_array( $meta_data ) ) {

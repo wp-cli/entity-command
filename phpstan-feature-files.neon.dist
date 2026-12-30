@@ -12,3 +12,9 @@ parameters:
 			paths:
 				- '*/icon-collection.feature_L*.php'
 				- '*/icon.feature_L*.php'
+
+		# This scenario is tagged `@require-wp-6.8`, so `wp_fast_hash()` is always available when it runs.
+		-
+			identifier: WPCompat.functionNotAvailable
+			message: '#^wp_fast_hash\(\) is only available since WordPress version 6\.8\.0\.$#'
+			path: '*/signup.feature_L*.php'
