@@ -65,6 +65,35 @@ class Post_Command extends CommandWithDBObject {
 		'context',
 	];
 
+	/**
+	 * Scalar post fields that can be compared directly before and after update.
+	 *
+	 * @var string[]
+	 */
+	private const COMPARABLE_UPDATE_FIELDS = [
+		'post_author',
+		'post_date',
+		'post_date_gmt',
+		'post_content',
+		'post_content_filtered',
+		'post_title',
+		'post_excerpt',
+		'post_status',
+		'post_type',
+		'comment_status',
+		'ping_status',
+		'post_password',
+		'post_name',
+		'to_ping',
+		'pinged',
+		'post_modified',
+		'post_modified_gmt',
+		'post_parent',
+		'menu_order',
+		'post_mime_type',
+		'guid',
+	];
+
 	protected $obj_type   = 'post';
 	protected $obj_fields = [
 		'ID',
@@ -593,6 +622,32 @@ class Post_Command extends CommandWithDBObject {
 				return $result;
 			}
 		);
+	}
+
+	/**
+	 * Fetch current values for comparable fields of a post.
+	 *
+	 * @param int|string $obj_id Post ID.
+	 * @param string[]   $fields Field names being updated.
+	 * @return array<string, string>|null
+	 */
+	protected function get_object_field_values( $obj_id, array $fields ) {
+		if ( empty( $fields ) || ! empty( array_diff( $fields, self::COMPARABLE_UPDATE_FIELDS ) ) ) {
+			return null;
+		}
+
+		$post = get_post( (int) $obj_id );
+		if ( ! $post instanceof WP_Post ) {
+			return null;
+		}
+
+		$values = [];
+		foreach ( $fields as $field ) {
+			$val              = $post->$field;
+			$values[ $field ] = is_scalar( $val ) ? (string) $val : '';
+		}
+
+		return $values;
 	}
 
 	/**

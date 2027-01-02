@@ -116,14 +116,26 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 			}
 		}
 
+		$field_names = array_keys( array_diff_key( $assoc_args, array_flip( [ 'defer-term-counting', 'skip-email' ] ) ) );
+
 		try {
 			foreach ( $args as $obj_id ) {
+				$before = $this->get_object_field_values( $obj_id, $field_names );
 				$params = array_merge( $assoc_args, [ $this->obj_id_key => $obj_id ] );
+				$result = $callback( $params );
+
+				$success_msg = "Updated {$this->obj_type} {$obj_id}.";
+				if ( ! is_wp_error( $result ) && null !== $before ) {
+					$after = $this->get_object_field_values( $obj_id, $field_names );
+					if ( $before === $after ) {
+						$success_msg = "No fields changed for {$this->obj_type} {$obj_id}.";
+					}
+				}
 
 				$status = $this->success_or_failure(
 					$this->wp_error_to_resp(
-						$callback( $params ),
-						"Updated {$this->obj_type} {$obj_id}."
+						$result,
+						$success_msg
 					)
 				);
 			}
@@ -139,6 +151,21 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 		}
 
 		WP_CLI::halt( $status );
+	}
+
+	/**
+	 * Fetch current values for comparable fields of an object to detect no-op updates.
+	 *
+	 * Subclasses may override this to return an associative map of field => string value
+	 * when all supplied fields can be reliably compared before and after update, or null
+	 * when comparison is not applicable.
+	 *
+	 * @param int|string $obj_id Object ID.
+	 * @param string[]   $fields Field names being updated.
+	 * @return array<string, string>|null
+	 */
+	protected function get_object_field_values( $obj_id, array $fields ) {
+		return null;
 	}
 
 	/**

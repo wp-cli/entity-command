@@ -81,6 +81,28 @@ class Comment_Command extends CommandWithDBObject {
 		'user_id',
 	];
 
+	/**
+	 * Scalar comment fields that can be compared directly before and after update.
+	 *
+	 * @var string[]
+	 */
+	private const COMPARABLE_UPDATE_FIELDS = [
+		'comment_agent',
+		'comment_approved',
+		'comment_author',
+		'comment_author_email',
+		'comment_author_IP',
+		'comment_author_url',
+		'comment_content',
+		'comment_date',
+		'comment_date_gmt',
+		'comment_karma',
+		'comment_parent',
+		'comment_post_ID',
+		'comment_type',
+		'user_id',
+	];
+
 	protected $obj_type   = 'comment';
 	protected $obj_id_key = 'comment_ID';
 	protected $obj_fields = [
@@ -275,13 +297,45 @@ class Comment_Command extends CommandWithDBObject {
 			$args,
 			$assoc_args,
 			function ( $params ) {
-				if ( ! wp_update_comment( $params ) ) {
+				$comment_id = (int) $params['comment_ID'];
+				if ( ! get_comment( $comment_id ) ) {
+					return new WP_Error( 'db_error', 'Could not update comment.' );
+				}
+
+				if ( false === wp_update_comment( $params ) ) {
 					return new WP_Error( 'db_error', 'Could not update comment.' );
 				}
 
 				return true;
 			}
 		);
+	}
+
+	/**
+	 * Fetch current values for comparable fields of a comment.
+	 *
+	 * @param int|string $obj_id Comment ID.
+	 * @param string[]   $fields Field names being updated.
+	 * @return array<string, string>|null
+	 */
+	protected function get_object_field_values( $obj_id, array $fields ) {
+		if ( empty( $fields ) || ! empty( array_diff( $fields, self::COMPARABLE_UPDATE_FIELDS ) ) ) {
+			return null;
+		}
+
+		$comment_id = (int) $obj_id;
+		$comment    = get_comment( $comment_id );
+		if ( ! $comment instanceof WP_Comment ) {
+			return null;
+		}
+
+		$values = [];
+		foreach ( $fields as $field ) {
+			$val              = $comment->$field;
+			$values[ $field ] = is_scalar( $val ) ? (string) $val : '';
+		}
+
+		return $values;
 	}
 
 	/**

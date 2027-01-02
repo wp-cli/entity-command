@@ -29,6 +29,12 @@ Feature: Manage WordPress posts
       Success: Updated post {POST_ID}.
       """
 
+    When I run `wp post update {POST_ID} --post_title='Updated post'`
+    Then STDOUT should be:
+      """
+      Success: No fields changed for post {POST_ID}.
+      """
+
     When I try `wp post update {POST_ID} --foo=bar`
     Then the return code should be 1
     And STDERR should contain:
