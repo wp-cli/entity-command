@@ -66,6 +66,31 @@ class User_Command extends CommandWithDBObject {
 		'meta_input',
 	];
 
+	/**
+	 * Scalar user fields that can be compared directly before and after update.
+	 *
+	 * @var string[]
+	 */
+	private const COMPARABLE_UPDATE_FIELDS = [
+		'user_nicename',
+		'user_url',
+		'user_email',
+		'display_name',
+		'nickname',
+		'first_name',
+		'last_name',
+		'description',
+		'rich_editing',
+		'syntax_highlighting',
+		'comment_shortcuts',
+		'admin_color',
+		'use_ssl',
+		'user_registered',
+		'user_activation_key',
+		'show_admin_bar_front',
+		'locale',
+	];
+
 	protected $obj_type   = 'user';
 	protected $obj_fields = [
 		'ID',
@@ -731,6 +756,37 @@ class User_Command extends CommandWithDBObject {
 			remove_filter( 'send_email_change_email', '__return_false' );
 			remove_filter( 'send_password_change_email', '__return_false' );
 		}
+	}
+
+	/**
+	 * Fetch current values for comparable fields of a user.
+	 *
+	 * @param int|string $obj_id User ID.
+	 * @param string[]   $fields Field names being updated.
+	 * @return array<string, string>|null
+	 */
+	protected function get_object_field_values( $obj_id, array $fields ) {
+		if ( empty( $fields ) ) {
+			return null;
+		}
+
+		$user = get_userdata( (int) $obj_id );
+		if ( ! $user instanceof WP_User ) {
+			return null;
+		}
+
+		$comparable = array_merge( self::COMPARABLE_UPDATE_FIELDS, array_keys( wp_get_user_contact_methods( $user ) ) );
+		if ( ! empty( array_diff( $fields, $comparable ) ) ) {
+			return null;
+		}
+
+		$values = [];
+		foreach ( $fields as $field ) {
+			$val              = $user->get( $field );
+			$values[ $field ] = is_scalar( $val ) ? (string) $val : '';
+		}
+
+		return $values;
 	}
 
 	/**

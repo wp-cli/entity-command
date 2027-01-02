@@ -23,6 +23,12 @@ Feature: Manage WordPress comments
       Johnny
       """
 
+    When I run `wp comment update {COMMENT_ID} --comment_author='Johnny'`
+    Then STDOUT should be:
+      """
+      Success: No fields changed for comment {COMMENT_ID}.
+      """
+
     When I try `wp comment update {COMMENT_ID} --foo=bar`
     Then the return code should be 1
     And STDERR should contain:

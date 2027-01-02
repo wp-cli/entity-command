@@ -118,6 +118,12 @@ Feature: Manage WordPress users
       @test@example.com
       """
 
+    When I run `wp user update {USER_ID} --display_name=Foo`
+    Then STDOUT should be:
+      """
+      Success: No fields changed for user {USER_ID}.
+      """
+
     When I run `wp user delete {USER_ID} --yes`
     Then STDOUT should not be empty
 
