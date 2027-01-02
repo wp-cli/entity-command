@@ -297,7 +297,8 @@ class Comment_Command extends CommandWithDBObject {
 			$args,
 			$assoc_args,
 			function ( $params ) {
-				if ( ! get_comment( (int) $params['comment_ID'] ) ) {
+				$comment_id = (int) $params['comment_ID'];
+				if ( ! get_comment( $comment_id ) ) {
 					return new WP_Error( 'db_error', 'Could not update comment.' );
 				}
 
@@ -322,7 +323,8 @@ class Comment_Command extends CommandWithDBObject {
 			return null;
 		}
 
-		$comment = get_comment( (int) $obj_id );
+		$comment_id = (int) $obj_id;
+		$comment    = get_comment( $comment_id );
 		if ( ! $comment instanceof WP_Comment ) {
 			return null;
 		}
