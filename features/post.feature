@@ -29,6 +29,28 @@ Feature: Manage WordPress posts
       Success: Updated post {POST_ID}.
       """
 
+    When I try `wp post update {POST_ID} --foo=bar`
+    Then the return code should be 1
+    And STDERR should contain:
+      """
+      Warning: Unrecognized parameter '--foo'.
+      """
+    And STDERR should contain:
+      """
+      Error: No valid fields provided to update.
+      """
+
+    When I try `wp post update {POST_ID} --post_title='Updated again' --foo=bar`
+    Then the return code should be 0
+    And STDERR should contain:
+      """
+      Warning: Unrecognized parameter '--foo'.
+      """
+    And STDOUT should be:
+      """
+      Success: Updated post {POST_ID}.
+      """
+
     When I run `wp post delete {POST_ID}`
     Then STDOUT should be:
       """

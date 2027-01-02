@@ -58,6 +58,29 @@ use WP_CLI\Utils;
  */
 class Comment_Command extends CommandWithDBObject {
 
+	/**
+	 * Recognized fields accepted by `wp comment update`.
+	 *
+	 * @var string[]
+	 */
+	private const UPDATE_FIELDS = [
+		'comment_agent',
+		'comment_approved',
+		'comment_author',
+		'comment_author_email',
+		'comment_author_IP',
+		'comment_author_url',
+		'comment_content',
+		'comment_date',
+		'comment_date_gmt',
+		'comment_karma',
+		'comment_parent',
+		'comment_post_ID',
+		'comment_type',
+		'comment_meta',
+		'user_id',
+	];
+
 	protected $obj_type   = 'comment';
 	protected $obj_id_key = 'comment_ID';
 	protected $obj_fields = [
@@ -244,6 +267,8 @@ class Comment_Command extends CommandWithDBObject {
 	 */
 	public function update( $args, $assoc_args ) {
 		$assoc_args = Utils\parse_shell_arrays( $assoc_args, [ 'comment_meta' ] );
+
+		$this->validate_update_fields( $assoc_args, self::UPDATE_FIELDS, [ 'defer-term-counting' ] );
 
 		$assoc_args = wp_slash( $assoc_args );
 		parent::_update(

@@ -37,6 +37,35 @@ use WP_CLI\Utils;
  */
 class User_Command extends CommandWithDBObject {
 
+	/**
+	 * Recognized fields accepted by `wp user update`.
+	 *
+	 * @var string[]
+	 */
+	private const UPDATE_FIELDS = [
+		'user_pass',
+		'user_nicename',
+		'user_url',
+		'user_email',
+		'display_name',
+		'nickname',
+		'first_name',
+		'last_name',
+		'description',
+		'rich_editing',
+		'syntax_highlighting',
+		'comment_shortcuts',
+		'admin_color',
+		'use_ssl',
+		'user_registered',
+		'user_activation_key',
+		'spam',
+		'show_admin_bar_front',
+		'role',
+		'locale',
+		'meta_input',
+	];
+
 	protected $obj_type   = 'user';
 	protected $obj_fields = [
 		'ID',
@@ -660,6 +689,11 @@ class User_Command extends CommandWithDBObject {
 			unset( $assoc_args['user_login'] );
 		}
 
+		$assoc_args = Utils\parse_shell_arrays( $assoc_args, [ 'meta_input' ] );
+
+		$allowed_fields = array_merge( self::UPDATE_FIELDS, array_keys( wp_get_user_contact_methods() ) );
+		$this->validate_update_fields( $assoc_args, $allowed_fields, [ 'skip-email' ] );
+
 		if ( isset( $assoc_args['role'] ) ) {
 			self::validate_role( $assoc_args['role'], true );
 		}
@@ -684,8 +718,6 @@ class User_Command extends CommandWithDBObject {
 			add_filter( 'send_email_change_email', '__return_false' );
 			add_filter( 'send_password_change_email', '__return_false' );
 		}
-
-		$assoc_args = Utils\parse_shell_arrays( $assoc_args, [ 'meta_input' ] );
 
 		$assoc_args = wp_slash( $assoc_args );
 		parent::_update( $user_ids, $assoc_args, 'wp_update_user' );
