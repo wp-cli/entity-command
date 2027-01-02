@@ -59,6 +59,10 @@ class Post_Command extends CommandWithDBObject {
 		'tax_input',
 		'meta_input',
 		'page_template',
+		'edit_date',
+		'_thumbnail_id',
+		'file',
+		'context',
 	];
 
 	protected $obj_type   = 'post';

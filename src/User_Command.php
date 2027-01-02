@@ -689,9 +689,23 @@ class User_Command extends CommandWithDBObject {
 			unset( $assoc_args['user_login'] );
 		}
 
+		$users    = $this->fetcher->get_many( $args );
+		$user_ids = [];
+		foreach ( $users as $user ) {
+			$user_ids[] = $user->ID;
+		}
+
+		if ( empty( $user_ids ) ) {
+			WP_CLI::error( 'No valid users found.' );
+		}
+
 		$assoc_args = Utils\parse_shell_arrays( $assoc_args, [ 'meta_input' ] );
 
-		$allowed_fields = array_merge( self::UPDATE_FIELDS, array_keys( wp_get_user_contact_methods() ) );
+		$contact_methods = array_keys( wp_get_user_contact_methods() );
+		foreach ( $users as $user ) {
+			$contact_methods = array_merge( $contact_methods, array_keys( wp_get_user_contact_methods( $user ) ) );
+		}
+		$allowed_fields = array_values( array_unique( array_merge( self::UPDATE_FIELDS, $contact_methods ) ) );
 		$this->validate_update_fields( $assoc_args, $allowed_fields, [ 'skip-email' ] );
 
 		if ( isset( $assoc_args['role'] ) ) {
@@ -702,15 +716,6 @@ class User_Command extends CommandWithDBObject {
 			if ( isset( $assoc_args[ $preference ] ) ) {
 				$assoc_args[ $preference ] = self::normalize_boolean_preference( $preference, $assoc_args[ $preference ] );
 			}
-		}
-
-		$user_ids = [];
-		foreach ( $this->fetcher->get_many( $args ) as $user ) {
-			$user_ids[] = $user->ID;
-		}
-
-		if ( empty( $user_ids ) ) {
-			WP_CLI::error( 'No valid users found.' );
 		}
 
 		$skip_email = Utils\get_flag_value( $assoc_args, 'skip-email' );

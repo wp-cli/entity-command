@@ -94,10 +94,14 @@ Feature: Manage WordPress users
       <?php
       add_filter(
           'user_contactmethods',
-          static function ( $methods ) {
-              $methods['mastodon'] = 'Mastodon';
+          static function ( $methods, $user ) {
+              if ( $user instanceof WP_User ) {
+                  $methods['mastodon'] = 'Mastodon';
+              }
               return $methods;
-          }
+          },
+          10,
+          2
       );
       """
 
