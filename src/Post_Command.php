@@ -27,6 +27,44 @@ use WP_CLI\Utils;
  */
 class Post_Command extends CommandWithDBObject {
 
+	/**
+	 * Recognized fields accepted by `wp post update`.
+	 *
+	 * @var string[]
+	 */
+	private const UPDATE_FIELDS = [
+		'post_author',
+		'post_date',
+		'post_date_gmt',
+		'post_content',
+		'post_content_filtered',
+		'post_title',
+		'post_excerpt',
+		'post_status',
+		'post_type',
+		'comment_status',
+		'ping_status',
+		'post_password',
+		'post_name',
+		'to_ping',
+		'pinged',
+		'post_modified',
+		'post_modified_gmt',
+		'post_parent',
+		'menu_order',
+		'post_mime_type',
+		'guid',
+		'post_category',
+		'tags_input',
+		'tax_input',
+		'meta_input',
+		'page_template',
+		'edit_date',
+		'_thumbnail_id',
+		'file',
+		'context',
+	];
+
 	protected $obj_type   = 'post';
 	protected $obj_fields = [
 		'ID',
@@ -501,6 +539,8 @@ class Post_Command extends CommandWithDBObject {
 
 		$array_arguments = [ 'meta_input', 'tax_input' ];
 		$assoc_args      = Utils\parse_shell_arrays( $assoc_args, $array_arguments );
+
+		$this->validate_update_fields( $assoc_args, self::UPDATE_FIELDS, [ 'defer-term-counting' ] );
 
 		$assoc_args = wp_slash( $assoc_args );
 		parent::_update(

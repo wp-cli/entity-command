@@ -23,6 +23,17 @@ Feature: Manage WordPress comments
       Johnny
       """
 
+    When I try `wp comment update {COMMENT_ID} --foo=bar`
+    Then the return code should be 1
+    And STDERR should contain:
+      """
+      Warning: Unrecognized parameter '--foo'.
+      """
+    And STDERR should contain:
+      """
+      Error: No valid fields provided to update.
+      """
+
     When I run `wp comment delete {COMMENT_ID}`
     Then STDOUT should be:
       """

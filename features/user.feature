@@ -78,6 +78,46 @@ Feature: Manage WordPress users
       | ID           | {USER_ID} |
       | display_name | Foo       |
 
+    When I try `wp user update {USER_ID} --foo=bar`
+    Then the return code should be 1
+    And STDERR should contain:
+      """
+      Warning: Unrecognized parameter '--foo'.
+      """
+    And STDERR should contain:
+      """
+      Error: No valid fields provided to update.
+      """
+
+    Given a wp-content/mu-plugins/contact-methods.php file:
+      """
+      <?php
+      add_filter(
+          'user_contactmethods',
+          static function ( $methods, $user ) {
+              if ( $user instanceof WP_User ) {
+                  $methods['mastodon'] = 'Mastodon';
+              }
+              return $methods;
+          },
+          10,
+          2
+      );
+      """
+
+    When I run `wp user update {USER_ID} --mastodon=@test@example.com`
+    Then STDERR should be empty
+    And STDOUT should be:
+      """
+      Success: Updated user {USER_ID}.
+      """
+
+    When I run `wp user meta get {USER_ID} mastodon`
+    Then STDOUT should be:
+      """
+      @test@example.com
+      """
+
     When I run `wp user delete {USER_ID} --yes`
     Then STDOUT should not be empty
 

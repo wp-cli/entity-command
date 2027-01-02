@@ -37,6 +37,35 @@ use WP_CLI\Utils;
  */
 class User_Command extends CommandWithDBObject {
 
+	/**
+	 * Recognized fields accepted by `wp user update`.
+	 *
+	 * @var string[]
+	 */
+	private const UPDATE_FIELDS = [
+		'user_pass',
+		'user_nicename',
+		'user_url',
+		'user_email',
+		'display_name',
+		'nickname',
+		'first_name',
+		'last_name',
+		'description',
+		'rich_editing',
+		'syntax_highlighting',
+		'comment_shortcuts',
+		'admin_color',
+		'use_ssl',
+		'user_registered',
+		'user_activation_key',
+		'spam',
+		'show_admin_bar_front',
+		'role',
+		'locale',
+		'meta_input',
+	];
+
 	protected $obj_type   = 'user';
 	protected $obj_fields = [
 		'ID',
@@ -660,6 +689,25 @@ class User_Command extends CommandWithDBObject {
 			unset( $assoc_args['user_login'] );
 		}
 
+		$users    = $this->fetcher->get_many( $args );
+		$user_ids = [];
+		foreach ( $users as $user ) {
+			$user_ids[] = $user->ID;
+		}
+
+		if ( empty( $user_ids ) ) {
+			WP_CLI::error( 'No valid users found.' );
+		}
+
+		$assoc_args = Utils\parse_shell_arrays( $assoc_args, [ 'meta_input' ] );
+
+		$contact_methods = array_keys( wp_get_user_contact_methods() );
+		foreach ( $users as $user ) {
+			$contact_methods = array_merge( $contact_methods, array_keys( wp_get_user_contact_methods( $user ) ) );
+		}
+		$allowed_fields = array_values( array_unique( array_merge( self::UPDATE_FIELDS, $contact_methods ) ) );
+		$this->validate_update_fields( $assoc_args, $allowed_fields, [ 'skip-email' ] );
+
 		if ( isset( $assoc_args['role'] ) ) {
 			self::validate_role( $assoc_args['role'], true );
 		}
@@ -670,22 +718,11 @@ class User_Command extends CommandWithDBObject {
 			}
 		}
 
-		$user_ids = [];
-		foreach ( $this->fetcher->get_many( $args ) as $user ) {
-			$user_ids[] = $user->ID;
-		}
-
-		if ( empty( $user_ids ) ) {
-			WP_CLI::error( 'No valid users found.' );
-		}
-
 		$skip_email = Utils\get_flag_value( $assoc_args, 'skip-email' );
 		if ( $skip_email ) {
 			add_filter( 'send_email_change_email', '__return_false' );
 			add_filter( 'send_password_change_email', '__return_false' );
 		}
-
-		$assoc_args = Utils\parse_shell_arrays( $assoc_args, [ 'meta_input' ] );
 
 		$assoc_args = wp_slash( $assoc_args );
 		parent::_update( $user_ids, $assoc_args, 'wp_update_user' );

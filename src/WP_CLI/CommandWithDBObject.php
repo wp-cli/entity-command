@@ -142,6 +142,59 @@ abstract class CommandWithDBObject extends WP_CLI_Command {
 	}
 
 	/**
+	 * Validate associative arguments passed to an update command against known fields.
+	 *
+	 * Warns on unrecognized parameters and errors when no recognized fields are provided.
+	 *
+	 * @param array<string, mixed> $assoc_args     Associative arguments passed to the command.
+	 * @param string[]             $allowed_fields Recognized field names for this entity.
+	 * @param string[]             $control_flags  Non-field command control flags.
+	 * @return void
+	 */
+	protected function validate_update_fields( array $assoc_args, array $allowed_fields, array $control_flags = [] ) {
+		/**
+		 * Filters the list of recognized fields for a WP-CLI entity update command.
+		 *
+		 * @param string[] $allowed_fields Recognized field names.
+		 */
+		$allowed_fields = (array) apply_filters( "wp_cli_{$this->obj_type}_update_fields", $allowed_fields );
+
+		$field_args = array_diff_key( $assoc_args, array_flip( $control_flags ) );
+
+		if ( empty( $field_args ) ) {
+			WP_CLI::error( 'Need some fields to update.' );
+		}
+
+		$allowed_lookup = array_flip(
+			array_map(
+				static function ( $field ) {
+					return is_scalar( $field ) ? (string) $field : '';
+				},
+				$allowed_fields
+			)
+		);
+
+		$recognized   = [];
+		$unrecognized = [];
+
+		foreach ( array_keys( $field_args ) as $key ) {
+			if ( isset( $allowed_lookup[ $key ] ) ) {
+				$recognized[] = $key;
+			} else {
+				$unrecognized[] = $key;
+			}
+		}
+
+		foreach ( $unrecognized as $key ) {
+			WP_CLI::warning( sprintf( "Unrecognized parameter '--%s'.", $key ) );
+		}
+
+		if ( empty( $recognized ) ) {
+			WP_CLI::error( 'No valid fields provided to update.' );
+		}
+	}
+
+	/**
 	 * Transforms arguments with '__' from CSV into expected arrays
 	 *
 	 * @param array $assoc_args
